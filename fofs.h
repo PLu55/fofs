@@ -1,0 +1,179 @@
+/*
+ * File fofs.h
+ *
+ * Copyright: c 1992-2014 by Peter Lunden
+ *
+ * Date of Creation:  1992.04.26
+ *
+ * Author: Peter Lunden (PLu)
+ *
+ * Purpose: A software fof-syntesizer.
+ *
+ * Version: 3.0.4
+ *
+ * History:
+ *
+ *   2014.08.21 PLu V3.0.4
+ *   Prevent late fofs to be added (with t less then current time).
+ *
+ *   2014.06.15 PLu V3.0.3
+ *   Added fof_time entry point.
+ *
+ *   2014.06.13 PLu V3.0.2
+ *   Added fof_add entry point.
+ *
+ *   2014.06.08 PLu V3.0.1
+ *   Remake and simplify the API.
+ *
+ *   2014.06.04 PLu V2.0.5
+ *   Implement configurable memory management. 
+ *   Removed global variables to make the code thread-safe.
+ *
+ *   2014.01.08 PLu V2.0.4
+ *   Change type of sample indexies to uint64 to prevent overflow
+ *   in longer runs and fixed bug of wrong positioning when fofs 
+ *   are started.
+ *   
+ *   2013.11.29 PLu V2.0.3
+ *   Implemented non interleaved channels.
+ *   Fix bug, sample computation in the Quad case, buffer pointer where
+ *   not correctly updated.
+ *
+ *   2013.07.19 PLu
+ *   Implemented true peak amplitude normalization, added fof_amax().
+ *
+ *   2013.06.15 PLu
+ *   Change the interface, removed iBeg argument in fof_computeOneBuffer
+ *
+ *   2012.09.01 PLu
+ *   Clearing buffer with memset. Fixing bug with sample computation in multi-
+ *   channel cases.
+ *
+ *   2012.01.08 PLu
+ *   Adding ambisonics based panning.
+ *
+ *   2010.09.29 PLu
+ *   Hide data structures that do not need to be exposed
+ *
+ *   2007.09.29 PLu
+ *   Make as independent library
+ *
+ *   1996.05.26 PLu
+ *   Porting to MCL-PPC 3.9.
+ *
+ *   1995.09.05 PLu
+ *   Implementing quad fofs.
+ *
+ *   1995.09.05 PLu
+ *   Changeing the type of samples to float.
+ *
+ */
+
+
+#ifndef __FOFS_H__
+#define __FOFS_H__
+
+#include <stddef.h>
+#include <stdint.h>
+
+#ifdef __cplusplus
+extern "C"
+{
+#endif
+
+typedef float Sample;
+
+typedef struct FofBank_S FofBank;
+
+typedef enum {
+  FOF_MONO = 1,       /* Mono format, no panning is made */
+  FOF_STEREO = 2,     /* Stereo format, first panning argument is used */ 
+  FOF_QUAD = 3,       /* Quadrophonic format, both panning arguments are used */
+  FOF_AMB1 = 4       /* First order Ambisonics format, both panning arguments are used */
+} FofMode;
+
+enum {
+  FOF_ARG_ampl = 0,
+  FOF_ARG_freq,  
+  FOF_ARG_gliss,
+  FOF_ARG_phi,
+  FOF_ARG_beta,
+  FOF_ARG_alpha,
+  FOF_ARG_amin,
+  FOF_ARG_cutoff,
+  FOF_ARG_pan1,
+  FOF_ARG_pan2,
+  FOF_NUMARGS
+};
+
+extern FofBank* fof_newBank(int sampleRate, FofMode mode);
+  /* Allocates a new fof bank. It must be called before any fof can be added */
+
+extern FofBank* fof_newBankMem(int sampleRate, 
+                               FofMode mode, 
+                               void* (*alloc)(void*, size_t), 
+                               void (*freemem)(void*, void*), 
+                               void* user_data);
+  /* Allocates a new fof bank with given memory management. It must be called before any fof can be added */
+
+extern void fof_freeBank(FofBank* bank);
+  /* Free the resources allocated by fof_newBank */
+
+extern void fof_add_v(FofBank* bank, double time, float* args);
+
+extern void fof_add(FofBank* bank,
+                    double time, float ampl, float freq, float gliss, float phi,
+                    float beta, float bw, float amin, float cutoff, float pan1, float pan2 );
+  /*
+   *  Adds one fof to the queue of active fofs.
+   *  The parameters are:
+   *		time: start time of the fof generator [s].
+   *		ampl: peek ampitude where 1.0 is maximum.
+   *		freq: center frequency [Hz].
+   *		gliss: glissando [oct/s].
+   *		phi: initial phase [2pi rad].
+   *		beta: attac time [s].
+   *		alpha: decay rate (exponential), alpha = bw/pi
+   *		amin: cutoff level.
+   *		cutoff: cutoff time [s].
+   *		pan1: depends on the mode of the fof_bank.
+   *		pan2: depends on the mode of the fof_bank.
+   */
+
+extern int fof_nextI(FofBank* bank, int n, Sample *buf);
+  /* Compute samples and fill a buffer with the result where the channels
+   * are interleved and advance the time pointer.
+   * The parameters are:
+   *    bank: a fof bank allocated by the fof_newBank function.
+   *    n: number of sample in the buffer.
+   *    buf: a pointer to the buffer to be filled with samples.
+   */
+  
+extern int fof_next(FofBank* bank, int n, Sample **buf);
+  /* Compute samples and fill buffer with the result where the
+     channels are non interlieved and advance the time pointer.
+     * The parameters are:
+     *    bank: a fof bank allocated by the fof_newBank function.
+     *    n: number of sample in the buffer.
+     *    buf: an array of pointer to the buffers to be filled with samples,
+     *       one for each channel.
+     */
+
+extern double fof_time(FofBank* bank);
+  /* Returns the time of the next buffer to be computed. 
+   */
+
+extern int64_t fof_timeI(FofBank* bank);
+  /* Returns the time of the next buffer to be computed. 
+   */
+
+extern void fof_set_trace_level(int level);
+
+
+
+#ifdef __cplusplus
+}
+#endif
+
+#endif
+
