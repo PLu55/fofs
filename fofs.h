@@ -9,10 +9,13 @@
  *
  * Purpose: A software fof-syntesizer.
  *
- * Version: 3.0.4
+ * Version: 3.0.6
  *
  * History:
  *
+ *   2015.12.14 PLu V3.0.6
+ *   Corrected the name of the bw argument to alpha in fof_add.
+ * 
  *   2014.08.21 PLu V3.0.4
  *   Prevent late fofs to be added (with t less then current time).
  *
@@ -123,7 +126,7 @@ extern void fof_add_v(FofBank* bank, double time, float* args);
 
 extern void fof_add(FofBank* bank,
                     double time, float ampl, float freq, float gliss, float phi,
-                    float beta, float bw, float amin, float cutoff, float pan1, float pan2 );
+                    float beta, float alpha, float amin, float cutoff, float pan1, float pan2 );
   /*
    *  Adds one fof to the queue of active fofs.
    *  The parameters are:
