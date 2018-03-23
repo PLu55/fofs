@@ -35,7 +35,7 @@ TESTSUBDIRS := $(addsuffix /test,$(SUBDIRS))
 ALLSUBDIRS := $(SUBDIRS) $(TESTSUBDIRS)
 
 CSRCS := fofs.c 
-CSRCS += test.c timer.c
+CSRCS += fofstest.c timer.c
 
 HDRS := fofs.h
 BIN := fofstest$(BIN_SUFFIX)

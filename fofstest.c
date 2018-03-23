@@ -83,12 +83,12 @@ int main(int argc, char** args)
 	timer=timer_new();
 	timer_start(timer);
 
-	int N=100;
+	int N=10000;
 	for(i=0; i<N; ++i)
 	  fof_add_v(bank, 0.0, a);
 
-	printf("time to create: %9.6e [per fof]\n", timer_elapsed(timer)/N);
-  timer_start(timer);
+	printf("time to create %d fofs: %9.6e [per fof]\n", N, timer_elapsed(timer)/N);
+    timer_start(timer);
 
 	i=0;
 	float T=1.0f;
