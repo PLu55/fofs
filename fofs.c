@@ -1307,6 +1307,9 @@ void fof_add_v(FofBank* bank, double time, float* args)
     break;
 
   case FOF_AMB1:
+	/* The output is FuMa normalized and in FuMa 
+	 * channel sequence (W, X, Y, Z). 
+	 */ 
     TRACE(4,"fof_add_v case FOF_AMB1\n");
     fof->type = FOF_Type_Q;
     pan1 = args[FOF_ARG_pan1];

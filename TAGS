@@ -1,0 +1,145 @@
+
+fofs.h,99
+#define __FOFS_H__57,1211
+typedef float Sample;59,1231
+typedef struct FofBank_S FofBank;61,1254
+
+timer.h,213
+#define _TIMER_H_2,19
+#define WIN32_LEAN_AND_MEAN5,57
+typedef struct timer_data 12,150
+  LARGE_INTEGER time_start;14,196
+  LARGE_INTEGER freq;15,225
+  struct timeval time_start;17,255
+} timer_data_t;19,293
+
+trace.h,352
+#define TRACE_H_2,17
+int FOFS_g_trace_level=6,67
+#define TRACE(13,171
+#define TRACE_1(17,273
+#define TRACE_2(21,387
+#define TRACE_3(25,507
+#define TRACE_4(29,637
+#define SET_TRACE_LEVEL(33,777
+#define TRACE(36,842
+#define TRACE_1(37,868
+#define TRACE_2(38,901
+#define TRACE_3(39,939
+#define TRACE_4(40,982
+#define SET_TRACE_LEVEL(42,1031
+
+fofs.c,2920
+#define FOFS_TRACE18,229
+#define FOF_USE_WAVE_TABLE35,466
+#define P1 37,494
+#define P2 38,531
+#define P3 39,554
+#define K 44,622
+#define WAVETABLESIZE 45,639
+#define WAVETABLESIZE12 46,668
+#define WAVETABLESIZE14 47,713
+#define WAVETABLEMASK 48,758
+#define PI 50,799
+#define PI2 51,834
+#define LN2 52,869
+typedef int bool;54,905
+#define true 55,923
+#define false 56,938
+  FOF_Type_M,59,970
+  FOF_Type_M_G,60,1009
+  FOF_Type_S,61,1062
+  FOF_Type_S_G,62,1095
+  FOF_Type_S_P,63,1143
+  FOF_Type_S_G_P,64,1197
+  FOF_Type_Q,65,1255
+  FOF_Type_Q_G,66,1294
+  FOF_Type_Q_P,67,1348
+  FOF_Type_Q_G_P 68,1418
+} FofType;69,1501
+	FOF_State_0,72,1528
+	FOF_State_1,73,1566
+	FOF_State_2,74,1608
+	FOF_State_3,75,1642
+	FOF_State_Dead	76,1677
+} FofState;77,1728
+	FOF_Mono 80,1756
+	FOF_Stereo 81,1771
+	FOF_Quad 82,1788
+	FOF_Ambisonics 83,1803
+} FofMode;84,1823
+typedef struct Fof_S Fof;86,1835
+typedef unsigned long long int uint64;87,1861
+struct Fof_S 89,1901
+	Fof* next;90,1916
+	FofType type;91,1928
+	FofState state;92,1943
+	uint64 start;93,1960
+	uint64 end;94,1997
+	uint64 endP1;95,2031
+	uint64 endP2;96,2088
+	double a,97,2145
+	double a, da;97,2145
+	float al;98,2160
+	float ar;99,2208
+	float abl;100,2257
+	float abr;101,2302
+	float phi,102,2348
+	float phi, dphi,102,2348
+	float phi, dphi, ddphi;102,2348
+	float the,103,2373
+	float the, dthe;103,2373
+	float p,104,2391
+	float p, dp;104,2391
+	float cut;105,2405
+struct FofBank_S 108,2421
+  Fof* fofs;109,2440
+  double sampleRate;110,2515
+  double wtDur;111,2569
+  short channels;112,2624
+  uint64 n;113,2678
+  int len;114,2753
+  int cnt;115,2810
+static float gFof_waveTable[gFof_waveTable119,2895
+static int gFof_initialized 122,2947
+static Fof* gFof_FreeList 123,2980
+#define NUM_OF_GVAL 126,3030
+static float gfVals[gfVals127,3054
+void fof_debug(130,3100
+static float fof_amax(139,3220
+inline void fof_compute_M_Fof(161,3673
+  typedef float v4sf 187,4268
+inline void fof_compute_M_Fof(273,5844
+inline void fof_compute_M_G_Fof(361,7382
+inline void fof_compute_S_Fof(412,8660
+inline void fof_compute_S_G_Fof(472,9840
+inline void fof_compute_Q_Fof(531,11091
+inline void fof_compute_Q_G_Fof(597,12450
+inline void fof_compute_S_Fof_NI(663,13882
+inline void fof_compute_S_G_Fof_NI(726,15191
+inline void fof_compute_Q_Fof_NI(786,16468
+inline void fof_compute_Q_G_Fof_NI(855,17891
+void fof_computeFof(923,19390
+inline void fof_link(1047,21897
+Fof* fof_newFof(1053,21989
+inline void fof_freeFof(1066,22190
+void fof_freeBank(1072,22281
+FofBank* fof_newBank(1083,22418
+void fof_cleanup(1124,23124
+static void fof_set_Fof(1136,23336
+void fof_add_M_Fof(1215,25301
+void fof_add_S_Fof(1236,25748
+void fof_add_Q_Fof(1262,26312
+void fof_add_B_Fof(1293,27072
+void fof_scanList(1320,27691
+int fof_computeOneBufferI(1377,28807
+int fof_computeOneBufferNI(1391,29103
+void fof_set_trace_level(1408,29415
+
+timer.c,120
+timer_data_t *timer_new(timer_new5,45
+void timer_start(35,687
+double timer_elapsed(56,1160
+void timer_free(89,1955
+
+test.c,0
