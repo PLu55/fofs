@@ -9,7 +9,7 @@
  *
  * Purpose: A software fof-syntesizer.
  *
- * Version: 3.0.1
+ * Version: 3.0.6
  *
  * History: see fofs.h
  *
@@ -30,6 +30,8 @@
 #include <pmmintrin.h>
 #endif
 
+// Using sin function is more then 10 times slower on a intel core i7-4790K
+// processor, using a single core
 #define FOF_USE_WAVE_TABLE
 
 #define P1 ( 1 / 1.414213562373095 )
@@ -40,7 +42,7 @@
  * Wavetable of 16K gives an error < 7e-6
  */
 #define K * 1024
-#define WAVETABLESIZE (16 K)
+#define WAVETABLESIZE (64 K)
 #define WAVETABLESIZE12 (WAVETABLESIZE >> 1)
 #define WAVETABLESIZE14 (WAVETABLESIZE >> 2)
 #define WAVETABLEMASK (WAVETABLESIZE-1)
@@ -56,7 +58,7 @@ typedef int bool;
 typedef enum {
   FOF_Type_M = 1,               /* mono */
   FOF_Type_M_G = 129,           /* mono and glissando */
-  FOF_Type_S = 2, 		/* stereo */
+  FOF_Type_S = 2, 		        /* stereo */
   FOF_Type_S_G = 130, 	        /* stereo and glissando */
   FOF_Type_Q = 3,               /* quad */
   FOF_Type_Q_G = 131,           /* quad with glissando */
@@ -64,26 +66,23 @@ typedef enum {
 } FofType;
 
 typedef enum {
-  FOF_State_0, 		        /* no started yet */
-  FOF_State_1, 		        /* cosine attack part */
-  FOF_State_2,		        /* decay phase */
-  FOF_State_3,		        /* cutoff phase */
-  FOF_State_Dead	        /* no more samples to compute */
+  FOF_State_0, 		            /* no started yet */
+  FOF_State_1, 		            /* cosine attack part */
+  FOF_State_2,		            /* decay phase */
+  FOF_State_3,		            /* cutoff phase */
+  FOF_State_Dead	            /* no more samples to compute */
 } FofState;
 
 typedef struct Fof_S Fof;
-
-//typedef unsigned long long int uint64_t;
-
 
 struct Fof_S {
   Fof* next;
   FofType type;
   FofState state;
-  int64_t start;	        /* start sample */
-  int64_t end;		        /* last sample */
-  int64_t endP1;	        /* last sample in phase one (attac) */
-  int64_t endP2;	        /* last sample in phase two (decay) */
+  int64_t start;	            /* start sample */
+  int64_t end;		            /* last sample */
+  int64_t endP1;	            /* last sample in phase one (attac) */
+  int64_t endP2;	            /* last sample in phase two (decay) */
   double a, da;
   float al;                     /* amp left (front) */
   float ar;                     /* amp right (front) */
@@ -142,7 +141,7 @@ void fof_set_trace_level(int level)
 
 //#define FOFS_SSE_VECTORIZED /* gcc version >= 4.0 */
 #ifdef FOFS_SSE_VECTORIZED
-inline void fof_compute_M_Fof(Fof* fof, int n0, int n1, int n2, int n3, Sample* buf)
+static inline void fof_compute_M_Fof(Fof* fof, int n0, int n1, int n2, int n3, Sample* buf)
 {
   int i, nn;
   TRACE(9,"fof_compute_M_Fof");
@@ -243,7 +242,7 @@ inline void fof_compute_M_Fof(Fof* fof, int n0, int n1, int n2, int n3, Sample* 
 
 #else
 
-inline void fof_compute_M_Fof(Fof* fof, int n0, int n1, int n2, int n3, Sample* buf)
+static inline void fof_compute_M_Fof(Fof* fof, int n0, int n1, int n2, int n3, Sample* buf)
 {
   int i, nn;
   TRACE(7, "fof_compute_M_Fof");
@@ -345,7 +344,7 @@ inline void fof_compute_M_Fof(Fof* fof, int n0, int n1, int n2, int n3, Sample* 
 }
 #endif
 
-inline void fof_compute_M_G_Fof(Fof* fof, int n0, int n1, int n2, int n3, Sample buf[])
+static inline void fof_compute_M_G_Fof(Fof* fof, int n0, int n1, int n2, int n3, Sample buf[])
 {
   int i, nn;
   TRACE(6, "fof_compute_M_G_Fof");
@@ -399,7 +398,7 @@ inline void fof_compute_M_G_Fof(Fof* fof, int n0, int n1, int n2, int n3, Sample
   }
 }
 
-inline void fof_compute_S_Fof(Fof* fof, int n0, int n1, int n2, int n3, Sample buf[])
+static inline void fof_compute_S_Fof(Fof* fof, int n0, int n1, int n2, int n3, Sample buf[])
 {
   int i;
   float x;
@@ -460,7 +459,7 @@ inline void fof_compute_S_Fof(Fof* fof, int n0, int n1, int n2, int n3, Sample b
 }
 
 /* kolla */
-inline void fof_compute_S_G_Fof(Fof* fof, int n0, int n1, int n2, int n3, Sample buf[])
+static inline void fof_compute_S_G_Fof(Fof* fof, int n0, int n1, int n2, int n3, Sample buf[])
 {
   int i;
   float x;
@@ -520,7 +519,7 @@ inline void fof_compute_S_G_Fof(Fof* fof, int n0, int n1, int n2, int n3, Sample
 
 }
 
-inline void fof_compute_Q_Fof(Fof* fof, int n0, int n1, int n2, int n3, Sample buf[])
+static inline void fof_compute_Q_Fof(Fof* fof, int n0, int n1, int n2, int n3, Sample buf[])
 {
   int i;
   float x;
@@ -587,7 +586,7 @@ inline void fof_compute_Q_Fof(Fof* fof, int n0, int n1, int n2, int n3, Sample b
 }
 
 /* kolla */
-inline void fof_compute_Q_G_Fof(Fof* fof, int n0, int n1, int n2, int n3, Sample buf[])
+static inline void fof_compute_Q_G_Fof(Fof* fof, int n0, int n1, int n2, int n3, Sample buf[])
 {
   int i;
   float x;
@@ -654,7 +653,7 @@ inline void fof_compute_Q_G_Fof(Fof* fof, int n0, int n1, int n2, int n3, Sample
 
 }
 
-inline void fof_compute_S_Fof_NI(Fof* fof, int n0, int n1, int n2, int n3, Sample **buf)
+static inline void fof_compute_S_Fof_NI(Fof* fof, int n0, int n1, int n2, int n3, Sample **buf)
 {
   int i;
   float x;
@@ -717,7 +716,7 @@ inline void fof_compute_S_Fof_NI(Fof* fof, int n0, int n1, int n2, int n3, Sampl
 }
 
 /* kolla */
-inline void fof_compute_S_G_Fof_NI(Fof* fof, int n0, int n1, int n2, int n3, Sample **buf)
+static inline void fof_compute_S_G_Fof_NI(Fof* fof, int n0, int n1, int n2, int n3, Sample **buf)
 {
   int i;
   float x;
@@ -778,7 +777,7 @@ inline void fof_compute_S_G_Fof_NI(Fof* fof, int n0, int n1, int n2, int n3, Sam
 
 }
 
-inline void fof_compute_Q_Fof_NI(Fof* fof, int n0, int n1, int n2, int n3, Sample **buf)
+static inline void fof_compute_Q_Fof_NI(Fof* fof, int n0, int n1, int n2, int n3, Sample **buf)
 {
   int i;
   float x;
@@ -848,7 +847,7 @@ inline void fof_compute_Q_Fof_NI(Fof* fof, int n0, int n1, int n2, int n3, Sampl
 }
 
 /* kolla */
-inline void fof_compute_Q_G_Fof_NI(Fof* fof, int n0, int n1, int n2, int n3, Sample **buf)
+static inline void fof_compute_Q_G_Fof_NI(Fof* fof, int n0, int n1, int n2, int n3, Sample **buf)
 {
   int i;
   float x;
@@ -1044,23 +1043,23 @@ void fof_computeFof(Fof* fof, int chn, uint64_t iBeg, uint64_t iEnd, Sample **bu
 
 }
 
-inline void* fof_alloc(void* data, size_t bytes)
+static inline void* fof_alloc(void* data, size_t bytes)
 {
   return malloc(bytes);
 }
 
-inline void fof_free(void* data, void* ptr)
+static inline void fof_free(void* data, void* ptr)
 {
   free(ptr);
 }
 
-inline void fof_link(Fof* fof,Fof* *fofList)
+static inline void fof_link(Fof* fof,Fof* *fofList)
 {
   fof->next = *fofList;
   *fofList = fof;
 }
 
-Fof* fof_newFof(FofBank* bank)
+static Fof* fof_newFof(FofBank* bank)
 {
   if (bank->freeList) {
     Fof* tmp;
@@ -1075,7 +1074,7 @@ Fof* fof_newFof(FofBank* bank)
   }
 }
 
-inline void fof_freeFof(FofBank* bank, Fof* fof)
+static inline void fof_freeFof(FofBank* bank, Fof* fof)
 {
   fof->next = bank->freeList;
   bank->freeList = fof;
@@ -1113,10 +1112,12 @@ FofBank* fof_newBankMem(int sampleRate,
 
   TRACE(4,"fof_newBank");
   
+/*  
   if (alloc == NULL)
     alloc = fof_alloc;
   if (freemem == NULL)
-    freemem = fof_free;
+  freemem = fof_free; 
+*/
 
   fb = (FofBank*) alloc(user_data, sizeof(FofBank));
   if (fb)
