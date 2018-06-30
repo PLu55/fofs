@@ -1,3 +1,9 @@
+/*
+ * File foftest.c
+ *
+ * Version: 3.0.7
+ */
+
 #include <stdio.h>
 #include <sys/types.h>
 #include "fofs.h"
@@ -52,6 +58,7 @@ int main(int argc, char** args)
 	a[FOF_ARG_cutoff] = 10000.04;
 	a[FOF_ARG_pan1] = 0;
 	a[FOF_ARG_pan2] = 0;
+	a[FOF_ARG_pan3] = 0;
 
 //  for (t=0.0;t<10.00;t+=1.)
 //  {

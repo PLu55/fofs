@@ -9,7 +9,7 @@
  *
  * Purpose: A software fof-syntesizer.
  *
- * Version: 3.0.6
+ * Version: 3.0.7
  *
  * History: see fofs.h
  *
@@ -41,7 +41,7 @@
 /*
  * Wavetable of 16K gives an error < 7e-6
  */
-#define K * 1024
+#define K 1024
 #define WAVETABLESIZE (64 * K)
 #define WAVETABLESIZE12 (WAVETABLESIZE >> 1)
 #define WAVETABLESIZE14 (WAVETABLESIZE >> 2)
@@ -62,6 +62,8 @@ typedef enum {
   FOF_Type_S_G = 130, 	        /* stereo and glissando */
   FOF_Type_Q = 3,               /* quad */
   FOF_Type_Q_G = 131,           /* quad with glissando */
+  FOF_Type_AMB1D = 4,           /* ambisonics first order with distance, 8 channels in total */
+  FOF_Type_AMB1D_G = 132,       /* ambisonics first order with distance and glissando, 8 channels in total */
   FOF_Mask_G = 128              /* glissando */ 
 } FofType;
 
@@ -88,6 +90,7 @@ struct Fof_S {
   float ar;                     /* amp right (front) */
   float abl;                    /* amp left back */
   float abr;                    /* amp right back */
+  float ad;                     /* distance related amplitude of direct sound */
   float phi, dphi, ddphi;
   float the, dthe;
   float p, dp;
@@ -585,6 +588,98 @@ static inline void fof_compute_Q_Fof(Fof* fof, int n0, int n1, int n2, int n3, S
 
 }
 
+static inline void fof_compute_AMB1D_Fof(Fof* fof, int n0, int n1, int n2, int n3, Sample buf[])
+{
+  int i;
+  float x;
+  float a;
+
+  TRACE(6, "fof_compute_AMB1D_Fof");
+
+  n0 = n0<<2;
+  n1 = n0+(n1<<2);
+  n2 = n1+(n2<<2);
+  n3 = n2+(n3<<2);
+
+  for (i = 0; i < n1; i+=8)
+  {
+#ifdef FOF_USE_WAVE_TABLE
+    x = fof->a * gFof_waveTable[(int)fof->phi & WAVETABLEMASK]
+      * (1.0f - gFof_waveTable[(int)fof->the  & WAVETABLEMASK]) * 0.5f;
+#else
+    x = fof->a * sinf(fof->phi) * (1.0f - cosf(fof->the)) * 0.5f;
+#endif
+
+	/* reverb channels are uneffected by distance */
+	buf[i+4] += x * fof->al;
+    buf[i+5] += x * fof->ar;
+    buf[i+6] += x * fof->abl;
+    buf[i+7] += x * fof->abr;
+	
+	/* amplitude of direct sound depends on distance */
+	x = fof->ad < 1.0 ? x : x / fof->ad;
+    buf[i] += x * fof->al;
+    buf[i+1] += x * fof->ar;
+    buf[i+2] += x * fof->abl;
+    buf[i+3] += x * fof->abr;
+
+    fof->phi += fof->dphi;
+    fof->a *= fof->da;
+    fof->the += fof->dthe;
+  }
+
+  for (i = n1; i < n2; i+=4)
+  {
+#ifdef FOF_USE_WAVE_TABLE
+    x = fof->a * gFof_waveTable[(int)fof->phi & WAVETABLEMASK];
+#else
+    x = fof->a * sin(fof->phi);
+#endif
+
+	/* reverb channels are uneffected by distance */
+	buf[i+4] += x * fof->al;
+    buf[i+5] += x * fof->ar;
+    buf[i+6] += x * fof->abl;
+    buf[i+7] += x * fof->abr;
+	
+	/* amplitude of direct sound depends on distance */
+	x = fof->ad < 1.0 ? x : x / fof->ad;
+    buf[i] += x * fof->al;
+    buf[i+1] += x * fof->ar;
+    buf[i+2] += x * fof->abl;
+    buf[i+3] += x * fof->abr;
+
+    fof->phi += fof->dphi;
+    fof->a *= fof->da;
+  }
+
+  for (i = n2; i < n3; i+=4)
+  {
+#ifdef FOF_USE_WAVE_TABLE
+    x = fof->a * gFof_waveTable[(int)fof->phi & WAVETABLEMASK];
+#else
+    x = fof->a * sin(fof->phi);
+#endif
+
+	/* reverb channels are uneffected by distance */
+	buf[i+4] += x * fof->al;
+    buf[i+5] += x * fof->ar;
+    buf[i+6] += x * fof->abl;
+    buf[i+7] += x * fof->abr;
+	
+	/* amplitude of direct sound depends on distance */
+	x = fof->ad < 1.0 ? x : x / fof->ad;
+    buf[i] += x * fof->al;
+    buf[i+1] += x * fof->ar;
+    buf[i+2] += x * fof->abl;
+    buf[i+3] += x * fof->abr;
+
+    fof->phi += fof->dphi;
+    fof->a += fof->cut;
+  }
+
+}
+
 /* kolla */
 static inline void fof_compute_Q_G_Fof(Fof* fof, int n0, int n1, int n2, int n3, Sample buf[])
 {
@@ -641,6 +736,100 @@ static inline void fof_compute_Q_G_Fof(Fof* fof, int n0, int n1, int n2, int n3,
 #else
     x = fof->a * sin(fof->phi);
 #endif
+    buf[i] += x * fof->al;
+    buf[i+1] += x * fof->ar;
+    buf[i+2] += x * fof->abl;
+    buf[i+3] += x * fof->abr;
+
+    fof->phi += fof->dphi;
+    fof->dphi *= fof->ddphi;
+    fof->a += fof->cut;
+  }
+
+}
+
+static inline void fof_compute_AMB1D_G_Fof(Fof* fof, int n0, int n1, int n2, int n3, Sample buf[])
+{
+  int i;
+  float x;
+
+  TRACE(6, "fof_compute_AMB1D_G_Fof");
+
+  n0 <<= 2;
+  n1 = n0+(n1<<2);
+  n2 = n1+(n2<<2);
+  n3 = n2+(n3<<2);
+
+  for (i = n0; i < n1; i+=4)
+  {
+#ifdef FOF_USE_WAVE_TABLE
+    x = fof->a * gFof_waveTable[(int)fof->phi & WAVETABLEMASK]
+      * (1.0f - gFof_waveTable[(int)fof->the  & WAVETABLEMASK]) * 0.5f;
+#else
+    x = fof->a * sinf(fof->phi) * (1.0f - cosf(fof->the)) * 0.5f;
+#endif
+
+	/* reverb channels are uneffected by distance */
+	buf[i+4] += x * fof->al;
+    buf[i+5] += x * fof->ar;
+    buf[i+6] += x * fof->abl;
+    buf[i+7] += x * fof->abr;
+	
+	/* amplitude of direct sound depends on distance */
+	x = fof->ad < 1.0 ? x : x / fof->ad;
+    buf[i] += x * fof->al;
+    buf[i+1] += x * fof->ar;
+    buf[i+2] += x * fof->abl;
+    buf[i+3] += x * fof->abr;
+
+    fof->phi += fof->dphi;
+    fof->dphi *= fof->ddphi;
+    fof->a *= fof->da;
+    fof->the += fof->dthe;
+  }
+
+  for (i = n1; i < n2; i+=4)
+  {
+#ifdef FOF_USE_WAVE_TABLE
+    x = fof->a * gFof_waveTable[(int)fof->phi & WAVETABLEMASK];
+#else
+    x = fof->a * sin(fof->phi);
+#endif
+	
+	/* reverb channels are uneffected by distance */
+	buf[i+4] += x * fof->al;
+    buf[i+5] += x * fof->ar;
+    buf[i+6] += x * fof->abl;
+    buf[i+7] += x * fof->abr;
+	
+	/* amplitude of direct sound depends on distance */
+	x = fof->ad < 1.0 ? x : x / fof->ad;
+    buf[i] += x * fof->al;
+    buf[i+1] += x * fof->ar;
+    buf[i+2] += x * fof->abl;
+    buf[i+3] += x * fof->abr;
+
+    fof->phi += fof->dphi;
+    fof->dphi *= fof->ddphi;
+    fof->a *= fof->da;
+  }
+
+  for (i = n2; i < n3; i+=4)
+  {
+#ifdef FOF_USE_WAVE_TABLE
+    x = fof->a * gFof_waveTable[(int)fof->phi & WAVETABLEMASK];
+#else
+    x = fof->a * sin(fof->phi);
+#endif
+	
+	/* reverb channels are uneffected by distance */
+	buf[i+4] += x * fof->al;
+    buf[i+5] += x * fof->ar;
+    buf[i+6] += x * fof->abl;
+    buf[i+7] += x * fof->abr;
+	
+	/* amplitude of direct sound depends on distance */
+	x = fof->ad < 1.0 ? x : x / fof->ad;
     buf[i] += x * fof->al;
     buf[i+1] += x * fof->ar;
     buf[i+2] += x * fof->abl;
@@ -916,6 +1105,206 @@ static inline void fof_compute_Q_G_Fof_NI(Fof* fof, int n0, int n1, int n2, int 
   }
 }
 
+static inline void fof_compute_AMB1D_Fof_NI(Fof* fof, int n0, int n1, int n2, int n3, Sample **buf)
+{
+  int i;
+  float x;
+  float *buf0 = buf[0];
+  float *buf1 = buf[1];
+  float *buf2 = buf[2];
+  float *buf3 = buf[3];
+  float *buf4 = buf[4];
+  float *buf5 = buf[5];
+  float *buf6 = buf[6];
+  float *buf7 = buf[7];
+
+  TRACE(6, "fof_compute_AMB1D_Fof_NI");
+
+  n1 = n0+n1;
+  n2 = n1+n2;
+  n3 = n2+n3;
+
+  for (i = n0; i < n1; i++)
+  {
+#ifdef FOF_USE_WAVE_TABLE
+    x = fof->a * gFof_waveTable[(int)fof->phi & WAVETABLEMASK]
+      * (1.0f - gFof_waveTable[(int)fof->the  & WAVETABLEMASK]) * 0.5f;
+#else
+    x = fof->a * sinf(fof->phi) * (1.0f - cosf(fof->the)) * 0.5f;
+#endif
+
+	/* reverb channels are uneffected by distance */
+    buf4[i] += x * fof->al;
+    buf5[i] += x * fof->ar;
+    buf6[i] += x * fof->abl;
+    buf7[i] += x * fof->abr;
+
+	/* amplitude of direct sound depends on distance */
+	x = fof->ad < 1.0 ? x : x / fof->ad;
+    buf0[i] += x * fof->al;
+    buf1[i] += x * fof->ar;
+    buf2[i] += x * fof->abl;
+    buf3[i] += x * fof->abr;
+
+    fof->phi += fof->dphi;
+    fof->a *= fof->da;
+    fof->the += fof->dthe;
+  }
+
+  for (i = n1; i < n2; i++)
+  {
+#ifdef FOF_USE_WAVE_TABLE
+    x = fof->a * gFof_waveTable[(int)fof->phi & WAVETABLEMASK];
+#else
+    x = fof->a * sin(fof->phi);
+#endif
+
+	/* reverb channels are uneffected by distance */
+    buf4[i] += x * fof->al;
+    buf5[i] += x * fof->ar;
+    buf6[i] += x * fof->abl;
+    buf7[i] += x * fof->abr;
+
+	/* amplitude of direct sound depends on distance */
+	x = fof->ad < 1.0 ? x : x / fof->ad;
+    buf0[i] += x * fof->al;
+    buf1[i] += x * fof->ar;
+    buf2[i] += x * fof->abl;
+    buf3[i] += x * fof->abr;
+
+    fof->phi += fof->dphi;
+    fof->a *= fof->da;
+  }
+
+  for (i = n2; i < n3; i++)
+  {
+#ifdef FOF_USE_WAVE_TABLE
+    x = fof->a * gFof_waveTable[(int)fof->phi & WAVETABLEMASK];
+#else
+    x = fof->a * sin(fof->phi);
+#endif
+
+	/* reverb channels are uneffected by distance */
+    buf4[i] += x * fof->al;
+    buf5[i] += x * fof->ar;
+    buf6[i] += x * fof->abl;
+    buf7[i] += x * fof->abr;
+
+	/* amplitude of direct sound depends on distance */
+	x = fof->ad < 1.0 ? x : x / fof->ad;
+    buf0[i] += x * fof->al;
+    buf1[i] += x * fof->ar;
+    buf2[i] += x * fof->abl;
+    buf3[i] += x * fof->abr;
+
+    fof->phi += fof->dphi;
+    fof->a += fof->cut;
+  }
+
+}
+
+/* kolla */
+static inline void fof_compute_AMB1D_G_Fof_NI(Fof* fof, int n0, int n1, int n2, int n3, Sample **buf)
+{
+  int i;
+  float x;
+  float *buf0 = buf[0];
+  float *buf1 = buf[1];
+  float *buf2 = buf[2];
+  float *buf3 = buf[3];
+  float *buf4 = buf[4];
+  float *buf5 = buf[5];
+  float *buf6 = buf[6];
+  float *buf7 = buf[7];
+
+
+  TRACE(6, "fof_compute_Q_G_Fof_NI");
+
+  n1 = n0+n1;
+  n2 = n1+n2;
+  n3 = n2+n3;
+
+  for (i = n0; i < n1; i++)
+  {
+#ifdef FOF_USE_WAVE_TABLE
+    x = fof->a * gFof_waveTable[(int)fof->phi & WAVETABLEMASK]
+      * (1.0f - gFof_waveTable[(int)fof->the  & WAVETABLEMASK]) * 0.5f;
+#else
+    x = fof->a * sinf(fof->phi) * (1.0f - cosf(fof->the)) * 0.5f;
+#endif
+
+	/* reverb channels are uneffected by distance */
+    buf4[i] += x * fof->al;
+    buf5[i] += x * fof->ar;
+    buf6[i] += x * fof->abl;
+    buf7[i] += x * fof->abr;
+
+	/* amplitude of direct sound depends on distance */
+	x = fof->ad < 1.0 ? x : x / fof->ad;
+    buf0[i] += x * fof->al;
+    buf1[i] += x * fof->ar;
+    buf2[i] += x * fof->abl;
+    buf3[i] += x * fof->abr;
+
+    fof->phi += fof->dphi;
+    fof->dphi *= fof->ddphi;
+    fof->a *= fof->da;
+    fof->the += fof->dthe;
+  }
+
+  for (i = n1; i < n2; i++)
+  {
+#ifdef FOF_USE_WAVE_TABLE
+    x = fof->a * gFof_waveTable[(int)fof->phi & WAVETABLEMASK];
+#else
+    x = fof->a * sin(fof->phi);
+#endif
+
+	/* reverb channels are uneffected by distance */
+    buf4[i] += x * fof->al;
+    buf5[i] += x * fof->ar;
+    buf6[i] += x * fof->abl;
+    buf7[i] += x * fof->abr;
+
+	/* amplitude of direct sound depends on distance */
+	x = fof->ad < 1.0 ? x : x / fof->ad;
+    buf0[i] += x * fof->al;
+    buf1[i] += x * fof->ar;
+    buf2[i] += x * fof->abl;
+    buf3[i] += x * fof->abr;
+
+    fof->phi += fof->dphi;
+    fof->dphi *= fof->ddphi;
+    fof->a *= fof->da;
+  }
+
+  for (i = n2; i < n3; i++)
+  {
+#ifdef FOF_USE_WAVE_TABLE
+    x = fof->a * gFof_waveTable[(int)fof->phi & WAVETABLEMASK];
+#else
+    x = fof->a * sin(fof->phi);
+#endif
+	
+	/* reverb channels are uneffected by distance */
+    buf4[i] += x * fof->al;
+    buf5[i] += x * fof->ar;
+    buf6[i] += x * fof->abl;
+    buf7[i] += x * fof->abr;
+
+	/* amplitude of direct sound depends on distance */
+	x = fof->ad < 1.0 ? x : x / fof->ad;
+    buf0[i] += x * fof->al;
+    buf1[i] += x * fof->ar;
+    buf2[i] += x * fof->abl;
+    buf3[i] += x * fof->abr;
+
+    fof->phi += fof->dphi;
+    fof->dphi *= fof->ddphi;
+    fof->a += fof->cut;
+  }
+}
+
 void fof_computeFof(Fof* fof, int chn, uint64_t iBeg, uint64_t iEnd, Sample **buf, bool interleaved)
 {
   int i, n0 = 0, n1 = 0, n2 = 0, n3 = 0;
@@ -995,6 +1384,12 @@ void fof_computeFof(Fof* fof, int chn, uint64_t iBeg, uint64_t iEnd, Sample **bu
 	case FOF_Type_Q_G:
 	  fof_compute_Q_G_Fof(fof, n0, n1, n2, n3, *buf);
 	  break;
+	case FOF_Type_AMB1D:
+	  fof_compute_AMB1D_Fof(fof, n0, n1, n2, n3, *buf);
+	  break;
+	case FOF_Type_AMB1D_G:
+	  fof_compute_AMB1D_G_Fof(fof, n0, n1, n2, n3, *buf);
+	  break;
 
 	default:
 	  break;
@@ -1021,6 +1416,12 @@ void fof_computeFof(Fof* fof, int chn, uint64_t iBeg, uint64_t iEnd, Sample **bu
 	  break;
 	case FOF_Type_Q_G:
 	  fof_compute_Q_G_Fof_NI(fof, n0, n1, n2, n3, buf);
+	  break;
+	case FOF_Type_AMB1D:
+	  fof_compute_AMB1D_Fof_NI(fof, n0, n1, n2, n3, buf);
+	  break;
+	case FOF_Type_AMB1D_G:
+	  fof_compute_AMB1D_G_Fof_NI(fof, n0, n1, n2, n3, buf);
 	  break;
 
 	default:
@@ -1133,8 +1534,11 @@ FofBank* fof_newBankMem(int sampleRate,
       case FOF_AMB1:
         fb->channels = (int) mode;
         break;
+      case FOF_AMB1D:
+        fb->channels = 8;
+        break;
       case FOF_QUAD:
-        fb->channels = 3;
+        fb->channels = 4;
         break;
       default:
         fb->channels = 1;
@@ -1167,9 +1571,9 @@ FofBank* fof_newBankMem(int sampleRate,
 
 inline void fof_add(FofBank* bank,
              double time, float ampl, float freq, float gliss, float phi,
-             float beta, float alpha, float amin, float cutoff, float pan1, float pan2 )
+					float beta, float alpha, float amin, float cutoff, float pan1, float pan2, float pan3 )
 {
-  float args[10] = {ampl, freq, gliss, phi, beta, alpha, amin ,cutoff, pan1, pan2};
+  float args[FOF_NUMARGS] = {ampl, freq, gliss, phi, beta, alpha, amin ,cutoff, pan1, pan2, pan3};
   TRACE(1, "fof_add\n");
   fof_add_v(bank, time, args);
 }
@@ -1186,9 +1590,9 @@ void fof_add_v(FofBank* bank, double time, float* args)
 
   TRACE(1, "fof_add_v\n");
 
-  TRACE_10(5, "--- ampl: %5.3f freq: %7.1f gliss: %5.2f phi: %f beta: %f alpha: %f \
-    amin: %f cutoff: %f pan1: %f pan2: %f", args[0],  args[1], args[2], \
-    args[3], args[4], args[5], args[6], args[7], args[8], args[9]);
+  TRACE_11(5, "--- ampl: %5.3f freq: %7.1f gliss: %5.2f phi: %f beta: %f alpha: %f \
+    amin: %f cutoff: %f pan1: %f pan2: %f pan3: %f", args[0],  args[1], args[2], \
+		   args[3], args[4], args[5], args[6], args[7], args[8], args[9], args[10]);
 
   sr = bank->sampleRate;
   n  = time * sr + 0.5;
@@ -1273,7 +1677,7 @@ void fof_add_v(FofBank* bank, double time, float* args)
   switch(bank->mode)
   {
     double x, y, r, s;
-    double pan1, pan2;
+    double pan1, pan2, pan3;
 
   case FOF_STEREO:  
     TRACE(4,"fof_add_v case FOF_STEREO\n");
@@ -1321,6 +1725,24 @@ void fof_add_v(FofBank* bank, double time, float* args)
     fof->ar  = cos(pan1) * r;
     fof->abl = sin(pan1) * r;
     fof->abr = sin(pan2);
+    break;
+
+   case FOF_AMB1D:
+	/* The output is FuMa normalized and in FuMa 
+	 * channel sequence (W, X, Y, Z, Wrev, Xrev, Yrev, Zrev). 
+	 */ 
+    TRACE(4,"fof_add_v case FOF_AMB1\n");
+    fof->type = FOF_Type_Q;
+    pan1 = args[FOF_ARG_pan1];
+    pan2 = args[FOF_ARG_pan2];
+	pan3 = args[FOF_ARG_pan3];
+
+    r = cos(pan2);
+    fof->al  = M_SQRT1_2;
+    fof->ar  = cos(pan1) * r;
+    fof->abl = sin(pan1) * r;
+    fof->abr = sin(pan2);
+	fof->ad = pan3;
     break;
 
   case FOF_MONO:

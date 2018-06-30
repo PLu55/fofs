@@ -1,7 +1,7 @@
 /*
  * File fofs.h
  *
- * Copyright: c 1992-2014 by Peter Lunden
+ * Copyright: c 1992-2018 by Peter Lunden
  *
  * Date of Creation:  1992.04.26
  *
@@ -9,10 +9,13 @@
  *
  * Purpose: A software fof-syntesizer.
  *
- * Version: 3.0.6
+ * Version: 3.0.7
  *
  * History:
  *
+ *   2018.06.30 PLu V3.0.7
+ *   Added reverb channels in a new ambisonics fof.
+ * 
  *   2015.12.14 PLu V3.0.6
  *   Corrected the name of the bw argument to alpha in fof_add.
  * 
@@ -92,7 +95,8 @@ typedef enum {
   FOF_MONO = 1,       /* Mono format, no panning is made */
   FOF_STEREO = 2,     /* Stereo format, first panning argument is used */ 
   FOF_QUAD = 3,       /* Quadrophonic format, both panning arguments are used */
-  FOF_AMB1 = 4       /* First order Ambisonics format, both panning arguments are used */
+  FOF_AMB1 = 4,       /* First order Ambisonics format, panning arguments are azmuth and elevation */
+  FOF_AMB1D = 5       /* First order Ambisonics format, panning arguments are azmuth, elevation and distance */
 } FofMode;
 
 enum {
@@ -106,6 +110,7 @@ enum {
   FOF_ARG_cutoff,
   FOF_ARG_pan1,
   FOF_ARG_pan2,
+  FOF_ARG_pan3,
   FOF_NUMARGS
 };
 
@@ -126,7 +131,7 @@ extern void fof_add_v(FofBank* bank, double time, float* args);
 
 extern void fof_add(FofBank* bank,
                     double time, float ampl, float freq, float gliss, float phi,
-                    float beta, float alpha, float amin, float cutoff, float pan1, float pan2 );
+                    float beta, float alpha, float amin, float cutoff, float pan1, float pan2, float pan3 );
   /*
    *  Adds one fof to the queue of active fofs.
    *  The parameters are:
@@ -141,6 +146,7 @@ extern void fof_add(FofBank* bank,
    *		cutoff: cutoff time [s].
    *		pan1: depends on the mode of the fof_bank.
    *		pan2: depends on the mode of the fof_bank.
+   *		pan3: depends on the mode of the fof_bank.
    */
 
 extern int fof_nextI(FofBank* bank, int n, Sample *buf);
