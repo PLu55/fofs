@@ -42,7 +42,7 @@
  * Wavetable of 16K gives an error < 7e-6
  */
 #define K * 1024
-#define WAVETABLESIZE (64 K)
+#define WAVETABLESIZE (64 * K)
 #define WAVETABLESIZE12 (WAVETABLESIZE >> 1)
 #define WAVETABLESIZE14 (WAVETABLESIZE >> 2)
 #define WAVETABLEMASK (WAVETABLESIZE-1)
