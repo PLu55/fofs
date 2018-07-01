@@ -9,7 +9,7 @@
  *
  * Purpose: A software fof-syntesizer.
  *
- * Version: 3.0.7
+ * Version: 3.1.1
  *
  * History: see fofs.h
  *
@@ -617,7 +617,7 @@ static inline void fof_compute_AMB1D_Fof(Fof* fof, int n0, int n1, int n2, int n
     buf[i+7] += x * fof->abr;
 	
 	/* amplitude of direct sound depends on distance */
-	x = fof->ad < 1.0 ? x : x / fof->ad;
+	x = fof->ad <= 1.0 ? x : x / fof->ad;
     buf[i] += x * fof->al;
     buf[i+1] += x * fof->ar;
     buf[i+2] += x * fof->abl;
@@ -643,7 +643,7 @@ static inline void fof_compute_AMB1D_Fof(Fof* fof, int n0, int n1, int n2, int n
     buf[i+7] += x * fof->abr;
 	
 	/* amplitude of direct sound depends on distance */
-	x = fof->ad < 1.0 ? x : x / fof->ad;
+	x = fof->ad <= 1.0 ? x : x / fof->ad;
     buf[i] += x * fof->al;
     buf[i+1] += x * fof->ar;
     buf[i+2] += x * fof->abl;
@@ -668,7 +668,7 @@ static inline void fof_compute_AMB1D_Fof(Fof* fof, int n0, int n1, int n2, int n
     buf[i+7] += x * fof->abr;
 	
 	/* amplitude of direct sound depends on distance */
-	x = fof->ad < 1.0 ? x : x / fof->ad;
+	x = fof->ad <= 1.0 ? x : x / fof->ad;
     buf[i] += x * fof->al;
     buf[i+1] += x * fof->ar;
     buf[i+2] += x * fof->abl;
@@ -776,7 +776,7 @@ static inline void fof_compute_AMB1D_G_Fof(Fof* fof, int n0, int n1, int n2, int
     buf[i+7] += x * fof->abr;
 	
 	/* amplitude of direct sound depends on distance */
-	x = fof->ad < 1.0 ? x : x / fof->ad;
+	x = fof->ad <= 1.0 ? x : x / fof->ad;
     buf[i] += x * fof->al;
     buf[i+1] += x * fof->ar;
     buf[i+2] += x * fof->abl;
@@ -803,7 +803,7 @@ static inline void fof_compute_AMB1D_G_Fof(Fof* fof, int n0, int n1, int n2, int
     buf[i+7] += x * fof->abr;
 	
 	/* amplitude of direct sound depends on distance */
-	x = fof->ad < 1.0 ? x : x / fof->ad;
+	x = fof->ad <= 1.0 ? x : x / fof->ad;
     buf[i] += x * fof->al;
     buf[i+1] += x * fof->ar;
     buf[i+2] += x * fof->abl;
@@ -829,7 +829,7 @@ static inline void fof_compute_AMB1D_G_Fof(Fof* fof, int n0, int n1, int n2, int
     buf[i+7] += x * fof->abr;
 	
 	/* amplitude of direct sound depends on distance */
-	x = fof->ad < 1.0 ? x : x / fof->ad;
+	x = fof->ad <= 1.0 ? x : x / fof->ad;
     buf[i] += x * fof->al;
     buf[i+1] += x * fof->ar;
     buf[i+2] += x * fof->abl;
@@ -1140,7 +1140,7 @@ static inline void fof_compute_AMB1D_Fof_NI(Fof* fof, int n0, int n1, int n2, in
     buf7[i] += x * fof->abr;
 
 	/* amplitude of direct sound depends on distance */
-	x = fof->ad < 1.0 ? x : x / fof->ad;
+	x = fof->ad <= 1.0 ? x : x / fof->ad;
     buf0[i] += x * fof->al;
     buf1[i] += x * fof->ar;
     buf2[i] += x * fof->abl;
@@ -1166,7 +1166,7 @@ static inline void fof_compute_AMB1D_Fof_NI(Fof* fof, int n0, int n1, int n2, in
     buf7[i] += x * fof->abr;
 
 	/* amplitude of direct sound depends on distance */
-	x = fof->ad < 1.0 ? x : x / fof->ad;
+	x = fof->ad <= 1.0 ? x : x / fof->ad;
     buf0[i] += x * fof->al;
     buf1[i] += x * fof->ar;
     buf2[i] += x * fof->abl;
@@ -1191,7 +1191,7 @@ static inline void fof_compute_AMB1D_Fof_NI(Fof* fof, int n0, int n1, int n2, in
     buf7[i] += x * fof->abr;
 
 	/* amplitude of direct sound depends on distance */
-	x = fof->ad < 1.0 ? x : x / fof->ad;
+	x = fof->ad <= 1.0 ? x : x / fof->ad;
     buf0[i] += x * fof->al;
     buf1[i] += x * fof->ar;
     buf2[i] += x * fof->abl;
@@ -1240,7 +1240,7 @@ static inline void fof_compute_AMB1D_G_Fof_NI(Fof* fof, int n0, int n1, int n2, 
     buf7[i] += x * fof->abr;
 
 	/* amplitude of direct sound depends on distance */
-	x = fof->ad < 1.0 ? x : x / fof->ad;
+	x = fof->ad <= 1.0 ? x : x / fof->ad;
     buf0[i] += x * fof->al;
     buf1[i] += x * fof->ar;
     buf2[i] += x * fof->abl;
@@ -1267,7 +1267,7 @@ static inline void fof_compute_AMB1D_G_Fof_NI(Fof* fof, int n0, int n1, int n2, 
     buf7[i] += x * fof->abr;
 
 	/* amplitude of direct sound depends on distance */
-	x = fof->ad < 1.0 ? x : x / fof->ad;
+	x = fof->ad <= 1.0 ? x : x / fof->ad;
     buf0[i] += x * fof->al;
     buf1[i] += x * fof->ar;
     buf2[i] += x * fof->abl;
@@ -1293,7 +1293,7 @@ static inline void fof_compute_AMB1D_G_Fof_NI(Fof* fof, int n0, int n1, int n2, 
     buf7[i] += x * fof->abr;
 
 	/* amplitude of direct sound depends on distance */
-	x = fof->ad < 1.0 ? x : x / fof->ad;
+	x = fof->ad <= 1.0 ? x : x / fof->ad;
     buf0[i] += x * fof->al;
     buf1[i] += x * fof->ar;
     buf2[i] += x * fof->abl;
@@ -1731,8 +1731,8 @@ void fof_add_v(FofBank* bank, double time, float* args)
 	/* The output is FuMa normalized and in FuMa 
 	 * channel sequence (W, X, Y, Z, Wrev, Xrev, Yrev, Zrev). 
 	 */ 
-    TRACE(4,"fof_add_v case FOF_AMB1\n");
-    fof->type = FOF_Type_Q;
+    TRACE(4,"fof_add_v case FOF_AMB1D\n");
+    fof->type = FOF_Type_AMB1D;
     pan1 = args[FOF_ARG_pan1];
     pan2 = args[FOF_ARG_pan2];
 	pan3 = args[FOF_ARG_pan3];

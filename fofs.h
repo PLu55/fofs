@@ -9,11 +9,14 @@
  *
  * Purpose: A software fof-syntesizer.
  *
- * Version: 3.0.7
+ * Version: 3.1.1
  *
  * History:
  *
- *   2018.06.30 PLu V3.0.7
+ *   2018.06.30 PLu V3.1.1
+ *   Fof type was wrong in case of FOF_AMB1D.
+ *
+ *   2018.06.30 PLu V3.1.0
  *   Added reverb channels in a new ambisonics fof.
  * 
  *   2015.12.14 PLu V3.0.6
