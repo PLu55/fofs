@@ -1,7 +1,7 @@
 /*
  * File fofs.c
  *
- * Copyright: c 1992-2014 by Peter Lunden
+ * Copyright: c 1992-2020 by Peter Lunden
  *
  * Date of Creation:  1992.04.26
  *
@@ -9,7 +9,7 @@
  *
  * Purpose: A software fof-syntesizer.
  *
- * Version: 3.1.1
+ * Version: 3.2.0
  *
  * History: see fofs.h
  *
@@ -604,20 +604,21 @@ static inline void fof_compute_AMB1D_Fof(Fof* fof, int n0, int n1, int n2, int n
   for (i = 0; i < n1; i+=8)
   {
 #ifdef FOF_USE_WAVE_TABLE
-    x = fof->a * gFof_waveTable[(int)fof->phi & WAVETABLEMASK]
+    a = fof->a * gFof_waveTable[(int)fof->phi & WAVETABLEMASK]
       * (1.0f - gFof_waveTable[(int)fof->the  & WAVETABLEMASK]) * 0.5f;
 #else
-    x = fof->a * sinf(fof->phi) * (1.0f - cosf(fof->the)) * 0.5f;
+    a = fof->a * sinf(fof->phi) * (1.0f - cosf(fof->the)) * 0.5f;
 #endif
 
-	/* reverb channels are uneffected by distance */
-	buf[i+4] += x * fof->al;
+    /* reverb channels are effected by distance when less then 1m */
+    x = fof->ad <= 1.0 ? a * fof->ad : a;
+    buf[i+4] += x * fof->al;
     buf[i+5] += x * fof->ar;
     buf[i+6] += x * fof->abl;
     buf[i+7] += x * fof->abr;
 	
-	/* amplitude of direct sound depends on distance */
-	x = fof->ad <= 1.0 ? x : x / fof->ad;
+    /* amplitude of direct sound depends on distance */
+    x = fof->ad <= 1.0 ? a : a / fof->ad;
     buf[i] += x * fof->al;
     buf[i+1] += x * fof->ar;
     buf[i+2] += x * fof->abl;
@@ -631,19 +632,20 @@ static inline void fof_compute_AMB1D_Fof(Fof* fof, int n0, int n1, int n2, int n
   for (i = n1; i < n2; i+=4)
   {
 #ifdef FOF_USE_WAVE_TABLE
-    x = fof->a * gFof_waveTable[(int)fof->phi & WAVETABLEMASK];
+    a = fof->a * gFof_waveTable[(int)fof->phi & WAVETABLEMASK];
 #else
-    x = fof->a * sin(fof->phi);
+    a = fof->a * sin(fof->phi);
 #endif
 
-	/* reverb channels are uneffected by distance */
-	buf[i+4] += x * fof->al;
+    /* reverb channels are effected by distance when less then 1m */
+    x = fof->ad <= 1.0 ? a * fof->ad : a;
+    buf[i+4] += x * fof->al;
     buf[i+5] += x * fof->ar;
     buf[i+6] += x * fof->abl;
     buf[i+7] += x * fof->abr;
 	
-	/* amplitude of direct sound depends on distance */
-	x = fof->ad <= 1.0 ? x : x / fof->ad;
+    /* amplitude of direct sound depends on distance */
+    x = fof->ad <= 1.0 ? a : a / fof->ad;
     buf[i] += x * fof->al;
     buf[i+1] += x * fof->ar;
     buf[i+2] += x * fof->abl;
@@ -656,19 +658,20 @@ static inline void fof_compute_AMB1D_Fof(Fof* fof, int n0, int n1, int n2, int n
   for (i = n2; i < n3; i+=4)
   {
 #ifdef FOF_USE_WAVE_TABLE
-    x = fof->a * gFof_waveTable[(int)fof->phi & WAVETABLEMASK];
+    a = fof->a * gFof_waveTable[(int)fof->phi & WAVETABLEMASK];
 #else
-    x = fof->a * sin(fof->phi);
+    a = fof->a * sin(fof->phi);
 #endif
 
-	/* reverb channels are uneffected by distance */
-	buf[i+4] += x * fof->al;
+    /* reverb channels are effected by distance when less then 1m */
+    x = fof->ad <= 1.0 ? a * fof->ad : a;
+    buf[i+4] += x * fof->al;
     buf[i+5] += x * fof->ar;
     buf[i+6] += x * fof->abl;
     buf[i+7] += x * fof->abr;
 	
-	/* amplitude of direct sound depends on distance */
-	x = fof->ad <= 1.0 ? x : x / fof->ad;
+    /* amplitude of direct sound depends on distance */
+    x = fof->ad <= 1.0 ? a : a / fof->ad;
     buf[i] += x * fof->al;
     buf[i+1] += x * fof->ar;
     buf[i+2] += x * fof->abl;
@@ -752,6 +755,7 @@ static inline void fof_compute_AMB1D_G_Fof(Fof* fof, int n0, int n1, int n2, int
 {
   int i;
   float x;
+  float a;
 
   TRACE(6, "fof_compute_AMB1D_G_Fof");
 
@@ -763,20 +767,21 @@ static inline void fof_compute_AMB1D_G_Fof(Fof* fof, int n0, int n1, int n2, int
   for (i = n0; i < n1; i+=4)
   {
 #ifdef FOF_USE_WAVE_TABLE
-    x = fof->a * gFof_waveTable[(int)fof->phi & WAVETABLEMASK]
+    a = fof->a * gFof_waveTable[(int)fof->phi & WAVETABLEMASK]
       * (1.0f - gFof_waveTable[(int)fof->the  & WAVETABLEMASK]) * 0.5f;
 #else
-    x = fof->a * sinf(fof->phi) * (1.0f - cosf(fof->the)) * 0.5f;
+    a = fof->a * sinf(fof->phi) * (1.0f - cosf(fof->the)) * 0.5f;
 #endif
 
-	/* reverb channels are uneffected by distance */
-	buf[i+4] += x * fof->al;
+    /* reverb channels are effected by distance when less then 1m */
+    x = fof->ad <= 1.0 ? a * fof->ad : a;
+    buf[i+4] += x * fof->al;
     buf[i+5] += x * fof->ar;
     buf[i+6] += x * fof->abl;
     buf[i+7] += x * fof->abr;
 	
-	/* amplitude of direct sound depends on distance */
-	x = fof->ad <= 1.0 ? x : x / fof->ad;
+    /* amplitude of direct sound depends on distance */
+    x = fof->ad <= 1.0 ? a : a / fof->ad;
     buf[i] += x * fof->al;
     buf[i+1] += x * fof->ar;
     buf[i+2] += x * fof->abl;
@@ -791,19 +796,20 @@ static inline void fof_compute_AMB1D_G_Fof(Fof* fof, int n0, int n1, int n2, int
   for (i = n1; i < n2; i+=4)
   {
 #ifdef FOF_USE_WAVE_TABLE
-    x = fof->a * gFof_waveTable[(int)fof->phi & WAVETABLEMASK];
+    a = fof->a * gFof_waveTable[(int)fof->phi & WAVETABLEMASK];
 #else
-    x = fof->a * sin(fof->phi);
+    a = fof->a * sin(fof->phi);
 #endif
 	
-	/* reverb channels are uneffected by distance */
-	buf[i+4] += x * fof->al;
+    /* reverb channels are effected by distance when less then 1m */
+    x = fof->ad <= 1.0 ? a * fof->ad : a;
+    buf[i+4] += x * fof->al;
     buf[i+5] += x * fof->ar;
     buf[i+6] += x * fof->abl;
     buf[i+7] += x * fof->abr;
 	
-	/* amplitude of direct sound depends on distance */
-	x = fof->ad <= 1.0 ? x : x / fof->ad;
+    /* amplitude of direct sound depends on distance */
+    x = fof->ad <= 1.0 ? a : a / fof->ad;
     buf[i] += x * fof->al;
     buf[i+1] += x * fof->ar;
     buf[i+2] += x * fof->abl;
@@ -817,19 +823,20 @@ static inline void fof_compute_AMB1D_G_Fof(Fof* fof, int n0, int n1, int n2, int
   for (i = n2; i < n3; i+=4)
   {
 #ifdef FOF_USE_WAVE_TABLE
-    x = fof->a * gFof_waveTable[(int)fof->phi & WAVETABLEMASK];
+    a = fof->a * gFof_waveTable[(int)fof->phi & WAVETABLEMASK];
 #else
-    x = fof->a * sin(fof->phi);
+    a = fof->a * sin(fof->phi);
 #endif
 	
-	/* reverb channels are uneffected by distance */
-	buf[i+4] += x * fof->al;
+    /* reverb channels are effected by distance when less then 1m */
+    x = fof->ad <= 1.0 ? a * fof->ad : a;
+    buf[i+4] += x * fof->al;
     buf[i+5] += x * fof->ar;
     buf[i+6] += x * fof->abl;
     buf[i+7] += x * fof->abr;
 	
-	/* amplitude of direct sound depends on distance */
-	x = fof->ad <= 1.0 ? x : x / fof->ad;
+    /* amplitude of direct sound depends on distance */
+    x = fof->ad <= 1.0 ? a : a / fof->ad;
     buf[i] += x * fof->al;
     buf[i+1] += x * fof->ar;
     buf[i+2] += x * fof->abl;
@@ -1109,6 +1116,7 @@ static inline void fof_compute_AMB1D_Fof_NI(Fof* fof, int n0, int n1, int n2, in
 {
   int i;
   float x;
+  float a;
   float *buf0 = buf[0];
   float *buf1 = buf[1];
   float *buf2 = buf[2];
@@ -1127,20 +1135,21 @@ static inline void fof_compute_AMB1D_Fof_NI(Fof* fof, int n0, int n1, int n2, in
   for (i = n0; i < n1; i++)
   {
 #ifdef FOF_USE_WAVE_TABLE
-    x = fof->a * gFof_waveTable[(int)fof->phi & WAVETABLEMASK]
+    a = fof->a * gFof_waveTable[(int)fof->phi & WAVETABLEMASK]
       * (1.0f - gFof_waveTable[(int)fof->the  & WAVETABLEMASK]) * 0.5f;
 #else
-    x = fof->a * sinf(fof->phi) * (1.0f - cosf(fof->the)) * 0.5f;
+    a = fof->a * sinf(fof->phi) * (1.0f - cosf(fof->the)) * 0.5f;
 #endif
 
-	/* reverb channels are uneffected by distance */
+    /* reverb channels are effected by distance when less then 1m */
+    x = fof->ad <= 1.0 ? a * fof->ad : a;
     buf4[i] += x * fof->al;
     buf5[i] += x * fof->ar;
     buf6[i] += x * fof->abl;
     buf7[i] += x * fof->abr;
 
-	/* amplitude of direct sound depends on distance */
-	x = fof->ad <= 1.0 ? x : x / fof->ad;
+    /* amplitude of direct sound depends on distance */
+    x = fof->ad <= 1.0 ? a : a / fof->ad;
     buf0[i] += x * fof->al;
     buf1[i] += x * fof->ar;
     buf2[i] += x * fof->abl;
@@ -1154,19 +1163,20 @@ static inline void fof_compute_AMB1D_Fof_NI(Fof* fof, int n0, int n1, int n2, in
   for (i = n1; i < n2; i++)
   {
 #ifdef FOF_USE_WAVE_TABLE
-    x = fof->a * gFof_waveTable[(int)fof->phi & WAVETABLEMASK];
+    a = fof->a * gFof_waveTable[(int)fof->phi & WAVETABLEMASK];
 #else
-    x = fof->a * sin(fof->phi);
+    a = fof->a * sin(fof->phi);
 #endif
 
-	/* reverb channels are uneffected by distance */
+    /* reverb channels are effected by distance when less then 1m */
+    x = fof->ad <= 1.0 ? a * fof->ad : a;
     buf4[i] += x * fof->al;
     buf5[i] += x * fof->ar;
     buf6[i] += x * fof->abl;
     buf7[i] += x * fof->abr;
 
-	/* amplitude of direct sound depends on distance */
-	x = fof->ad <= 1.0 ? x : x / fof->ad;
+    /* amplitude of direct sound depends on distance */
+    x = fof->ad <= 1.0 ? a : a / fof->ad;
     buf0[i] += x * fof->al;
     buf1[i] += x * fof->ar;
     buf2[i] += x * fof->abl;
@@ -1179,19 +1189,20 @@ static inline void fof_compute_AMB1D_Fof_NI(Fof* fof, int n0, int n1, int n2, in
   for (i = n2; i < n3; i++)
   {
 #ifdef FOF_USE_WAVE_TABLE
-    x = fof->a * gFof_waveTable[(int)fof->phi & WAVETABLEMASK];
+    a = fof->a * gFof_waveTable[(int)fof->phi & WAVETABLEMASK];
 #else
-    x = fof->a * sin(fof->phi);
+    a = fof->a * sin(fof->phi);
 #endif
 
-	/* reverb channels are uneffected by distance */
+    /* reverb channels are effected by distance when less then 1m */
+    x = fof->ad <= 1.0 ? a * fof->ad : a;
     buf4[i] += x * fof->al;
     buf5[i] += x * fof->ar;
     buf6[i] += x * fof->abl;
     buf7[i] += x * fof->abr;
 
-	/* amplitude of direct sound depends on distance */
-	x = fof->ad <= 1.0 ? x : x / fof->ad;
+    /* amplitude of direct sound depends on distance */
+    x = fof->ad <= 1.0 ? a : a / fof->ad;
     buf0[i] += x * fof->al;
     buf1[i] += x * fof->ar;
     buf2[i] += x * fof->abl;
@@ -1208,6 +1219,7 @@ static inline void fof_compute_AMB1D_G_Fof_NI(Fof* fof, int n0, int n1, int n2, 
 {
   int i;
   float x;
+  float a;
   float *buf0 = buf[0];
   float *buf1 = buf[1];
   float *buf2 = buf[2];
@@ -1227,20 +1239,21 @@ static inline void fof_compute_AMB1D_G_Fof_NI(Fof* fof, int n0, int n1, int n2, 
   for (i = n0; i < n1; i++)
   {
 #ifdef FOF_USE_WAVE_TABLE
-    x = fof->a * gFof_waveTable[(int)fof->phi & WAVETABLEMASK]
+    a = fof->a * gFof_waveTable[(int)fof->phi & WAVETABLEMASK]
       * (1.0f - gFof_waveTable[(int)fof->the  & WAVETABLEMASK]) * 0.5f;
 #else
-    x = fof->a * sinf(fof->phi) * (1.0f - cosf(fof->the)) * 0.5f;
+    a = fof->a * sinf(fof->phi) * (1.0f - cosf(fof->the)) * 0.5f;
 #endif
 
-	/* reverb channels are uneffected by distance */
+    /* reverb channels are effected by distance when less then 1m */
+    x = fof->ad <= 1.0 ? a * fof->ad : a;
     buf4[i] += x * fof->al;
     buf5[i] += x * fof->ar;
     buf6[i] += x * fof->abl;
     buf7[i] += x * fof->abr;
 
-	/* amplitude of direct sound depends on distance */
-	x = fof->ad <= 1.0 ? x : x / fof->ad;
+    /* amplitude of direct sound depends on distance */
+    x = fof->ad <= 1.0 ? a : a / fof->ad;
     buf0[i] += x * fof->al;
     buf1[i] += x * fof->ar;
     buf2[i] += x * fof->abl;
@@ -1255,19 +1268,20 @@ static inline void fof_compute_AMB1D_G_Fof_NI(Fof* fof, int n0, int n1, int n2, 
   for (i = n1; i < n2; i++)
   {
 #ifdef FOF_USE_WAVE_TABLE
-    x = fof->a * gFof_waveTable[(int)fof->phi & WAVETABLEMASK];
+    a = fof->a * gFof_waveTable[(int)fof->phi & WAVETABLEMASK];
 #else
-    x = fof->a * sin(fof->phi);
+    a = fof->a * sin(fof->phi);
 #endif
 
-	/* reverb channels are uneffected by distance */
+    /* reverb channels are effected by distance when less then 1m */
+    x = fof->ad <= 1.0 ? a * fof->ad : a;
     buf4[i] += x * fof->al;
     buf5[i] += x * fof->ar;
     buf6[i] += x * fof->abl;
     buf7[i] += x * fof->abr;
 
-	/* amplitude of direct sound depends on distance */
-	x = fof->ad <= 1.0 ? x : x / fof->ad;
+    /* amplitude of direct sound depends on distance */
+    x = fof->ad <= 1.0 ? a : a / fof->ad;
     buf0[i] += x * fof->al;
     buf1[i] += x * fof->ar;
     buf2[i] += x * fof->abl;
@@ -1281,19 +1295,20 @@ static inline void fof_compute_AMB1D_G_Fof_NI(Fof* fof, int n0, int n1, int n2, 
   for (i = n2; i < n3; i++)
   {
 #ifdef FOF_USE_WAVE_TABLE
-    x = fof->a * gFof_waveTable[(int)fof->phi & WAVETABLEMASK];
+    a = fof->a * gFof_waveTable[(int)fof->phi & WAVETABLEMASK];
 #else
-    x = fof->a * sin(fof->phi);
+    a = fof->a * sin(fof->phi);
 #endif
 	
-	/* reverb channels are uneffected by distance */
+    /* reverb channels are effected by distance when less then 1m */
+    x = fof->ad <= 1.0 ? a * fof->ad : a;
     buf4[i] += x * fof->al;
     buf5[i] += x * fof->ar;
     buf6[i] += x * fof->abl;
     buf7[i] += x * fof->abr;
 
-	/* amplitude of direct sound depends on distance */
-	x = fof->ad <= 1.0 ? x : x / fof->ad;
+    /* amplitude of direct sound depends on distance */
+    x = fof->ad <= 1.0 ? a : a / fof->ad;
     buf0[i] += x * fof->al;
     buf1[i] += x * fof->ar;
     buf2[i] += x * fof->abl;
@@ -1735,14 +1750,14 @@ void fof_add_v(FofBank* bank, double time, float* args)
     fof->type = FOF_Type_AMB1D;
     pan1 = args[FOF_ARG_pan1];
     pan2 = args[FOF_ARG_pan2];
-	pan3 = args[FOF_ARG_pan3];
+    pan3 = args[FOF_ARG_pan3];
 
     r = cos(pan2);
     fof->al  = M_SQRT1_2;
     fof->ar  = cos(pan1) * r;
     fof->abl = sin(pan1) * r;
     fof->abr = sin(pan2);
-	fof->ad = pan3;
+    fof->ad = pan3 < 0.0 ? 0.0 : pan3;
     break;
 
   case FOF_MONO:

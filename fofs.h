@@ -1,7 +1,7 @@
 /*
  * File fofs.h
  *
- * Copyright: c 1992-2018 by Peter Lunden
+ * Copyright: c 1992-2020 by Peter Lunden
  *
  * Date of Creation:  1992.04.26
  *
@@ -9,9 +9,13 @@
  *
  * Purpose: A software fof-syntesizer.
  *
- * Version: 3.1.1
+ * Version: 3.2.0
  *
  * History:
+ *
+ *   2020.02.10 PLu V3.2.0
+ *   Reverb signals are now affected by distance when it's less the 1m.
+ *   In this case the amplitude is equal to the distance.  
  *
  *   2018.06.30 PLu V3.1.1
  *   Fof type was wrong in case of FOF_AMB1D.
