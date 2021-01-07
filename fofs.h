@@ -1,7 +1,7 @@
 /*
  * File fofs.h
  *
- * Copyright: c 1992-2020 by Peter Lunden
+ * Copyright: c 1992-2021 by Peter Lunden
  *
  * Date of Creation:  1992.04.26
  *
@@ -9,9 +9,14 @@
  *
  * Purpose: A software fof-syntesizer.
  *
- * Version: 3.2.0
+ * Version: 3.3.0
  *
  * History:
+ *
+ *   2021.01.05 PLu V3.3.0 
+ *   There are problems with noise maybe caused by second order discontinuities.
+ *   The program is simplified so that a mono signal is computed for all type of fofs,
+ *   then a second step is panning the signal to the correct format.
  *
  *   2020.02.10 PLu V3.2.0
  *   Reverb signals are now affected by distance when it's less the 1m.

@@ -3,12 +3,13 @@
 
 extern int FOFS_g_trace_level;
 
-int FOFS_g_trace_level=0;
-
 void fof_set_trace_level(int level);
+
+int FOFS_g_trace_level=0;
 
 #ifdef FOFS_TRACE
 #include <stdio.h>
+
 
 #define TRACE(level,what)\
   if(level<=FOFS_g_trace_level)\

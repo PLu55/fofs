@@ -16,7 +16,6 @@ ifeq ($(UVASBUILDER), "visualc++")
 
 LDFLAGS = /nologo
 
-
 else
 
 #LDFLAGS = -L$(LOCALLIBPATH)
@@ -35,16 +34,19 @@ TESTSUBDIRS := $(addsuffix /test,$(SUBDIRS))
 ALLSUBDIRS := $(SUBDIRS) $(TESTSUBDIRS)
 
 CSRCS := fofs.c 
-CSRCS += fofstest.c timer.c
+#CSRCS += fofstiming.c
+#CSRCS += timer.c
+#CSRCS += fofstest.c
 
 HDRS := fofs.h
-BIN := fofstest$(BIN_SUFFIX)
+BIN1 := fofstest$(BIN_SUFFIX)
+BIN2 := fofstiming$(BIN_SUFFIX)
 LIB := libfofs$(LIB_SUFFIX)
 DLIB := libfofs$(DLIB_SUFFIX)
 
 OBJS := $(CSRCS:.c=$(OBJ_SUFFIX))
 CSRC = $(wildcard *.c)
-OBJS += $(CSRC:.c=$(OBJ_SUFFIX))
+#OBJS += $(CSRC:.c=$(OBJ_SUFFIX))
 
 
 ifeq ($(UVASBUILDER), "linux")
@@ -80,7 +82,10 @@ endif
 
 .PHONY: all dlib clean clean-custom
 
-all: $(LIB) dlib $(BIN)
+all: $(LIB) dlib $(BIN1) $(BIN2)
+
+test:
+	echo $(OBJS)
 
 dlib: $(DLIB)
 
@@ -90,7 +95,10 @@ $(LIB): $(OBJS)
 $(DLIB): fofs.o
 	$(CC) -o $@  $^ $(DLDFLAGS) $(LIBS)
 
-$(BIN): $(OBJS)
+$(BIN1): $(OBJS) fofstest.c
+	$(CC) $(EXEOUT)$@ $^ $(LDFLAGS) $(LIBS)
+
+$(BIN2): $(OBJS) fofstiming.c timer.c
 	$(CC) $(EXEOUT)$@ $^ $(LDFLAGS) $(LIBS)
 
 clean:
