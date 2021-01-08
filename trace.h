@@ -3,12 +3,13 @@
 
 extern int FOFS_g_trace_level;
 
+void fof_set_trace_level(int level);
+
 int FOFS_g_trace_level=0;
 
 #ifdef FOFS_TRACE
 #include <stdio.h>
 
-FOFS_g_trace_level=FOFS_TRACE;
 
 #define TRACE(level,what)\
   if(level<=FOFS_g_trace_level)\
@@ -58,6 +59,8 @@ FOFS_g_trace_level=FOFS_TRACE;
   if(level<=FOFS_g_trace_level)\
     { printf(what,arg1,arg2,arg3,arg4,arg5,arg6,arg7,arg8,arg9,arg10,arg11); putchar('\n'); }
 
+#define SET_TRACE_LEVEL(level) FOFS_g_trace_level=(level)
+
 #else
 #define TRACE(level,what)
 #define TRACE_1(level,what,arg1)
@@ -72,6 +75,8 @@ FOFS_g_trace_level=FOFS_TRACE;
 #define TRACE_10(level,what,arg1,arg2,arg3,arg4,arg5,arg6,arg7,arg8,arg9,arg10)
 #define TRACE_11(level,what,arg1,arg2,arg3,arg4,arg5,arg6,arg7,arg8,arg9,arg10,arg11)
 
+
+#define SET_TRACE_LEVEL(level) 
 #endif
 
 #endif /*TRACE_H_*/
