@@ -9,9 +9,12 @@
  *
  * Purpose: A software fof-syntesizer.
  *
- * Version: 3.3.0
+ * Version: 3.3.1
  *
  * History:
+ *
+ *   2021.06.05 PLu V3.3.1
+ *   Fixed the problem that Fofs with glissando was not correctly computed.  
  *
  *   2021.01.05 PLu V3.3.0 
  *   There are problems with noise maybe caused by second order discontinuities.

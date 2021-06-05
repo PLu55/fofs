@@ -41,6 +41,7 @@ CSRCS := fofs.c
 HDRS := fofs.h
 BIN1 := fofstest$(BIN_SUFFIX)
 BIN2 := fofstiming$(BIN_SUFFIX)
+BIN3 := fofsplot$(BIN_SUFFIX)
 LIB := libfofs$(LIB_SUFFIX)
 DLIB := libfofs$(DLIB_SUFFIX)
 
@@ -82,7 +83,7 @@ endif
 
 .PHONY: all dlib clean clean-custom
 
-all: $(LIB) dlib $(BIN1) $(BIN2)
+all: $(LIB) dlib $(BIN1) $(BIN2) $(BIN3)
 
 test:
 	echo $(OBJS)
@@ -99,6 +100,9 @@ $(BIN1): $(OBJS) fofstest.c
 	$(CC) $(EXEOUT)$@ $^ $(LDFLAGS) $(LIBS)
 
 $(BIN2): $(OBJS) fofstiming.c timer.c
+	$(CC) $(EXEOUT)$@ $^ $(LDFLAGS) $(LIBS)
+
+$(BIN3): $(OBJS) fofsplot.c
 	$(CC) $(EXEOUT)$@ $^ $(LDFLAGS) $(LIBS)
 
 clean:

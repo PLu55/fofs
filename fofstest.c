@@ -1,39 +1,65 @@
 /*
  * File foftest.c
  *
- * Version: 3.0.7
+ * Version: 3.3.0
  */
 
 #include <stdio.h>
 #include <sys/types.h>
 #include "fofs.h"
 #include <stdlib.h>
+#include <math.h>
 
 #define BUF_SIZE 1024
 #define SAMPLE_RATE 48000
 
-void gplot_dump_arr_f(const char* file, int N, float* x)
+float rms(int n, float* x)
 {
-  FILE* strm;
-  int i;
-
-  strm=fopen(file,"w");
-  for(i=0; i<N; i++)
+  float r = 0.0;
+  
+  for( int i = 0; i < n; i++)
   {
-    fprintf(strm,"%d %f\n", i, x[i]);
+    r += *x * *x;
+    x++;
   }
-  fclose(strm);
+  return sqrt(r/(float) n);
+}
+
+float min(int n, float* x)
+{
+    float r = INFINITY;
+  
+  for( int i = 0; i < n; i++)
+  {
+    r = *x < r? *x : r;
+    x++;
+  }
+  return r;
+}
+
+float max(int n, float* x)
+{
+    float r = -INFINITY;
+  
+  for( int i = 0; i < n; i++)
+  {
+    r = *x > r? *x : r;
+    x++;
+  }
+  return r;
 }
 
 int main(int argc, char** args)
 {
   float a[FOF_NUMARGS];
-  int i = 0, nchan = 1;
+  int i = 0;
+  int nchan = 1;
   FofBank* bank;
-  float T=1.0f;
+  float T = 1.0f;
   float *buf, *bp;;
   float dur = 5.0f;
   int N = dur * SAMPLE_RATE;
+  float r, mi, ma;
 
   buf = (float*) malloc( N * nchan * sizeof(float));
   bp = buf;
@@ -57,13 +83,17 @@ int main(int argc, char** args)
       fof_nextI(bank, BUF_SIZE, bp);
       bp += BUF_SIZE;
     }
+
+  r = rms(N, buf);
+  mi = min(N, buf);
+  ma = max(N, buf);
+
+  printf("rms: %f %f %f\n", r, mi, ma);
   
   fof_freeBank(bank);
 
-  /* dump for gnuplot */
-  /* sprintf(fn, "/tmp/fof.dat",i/BUF_SIZE); */
-  gplot_dump_arr_f( "/tmp/fof.dat", N, buf);
+
   free(buf);
   
-  return 1;
+  return 0;
 }

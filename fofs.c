@@ -9,7 +9,7 @@
  *
  * Purpose: A software fof-syntesizer.
  *
- * Version: 3.3.0
+ * Version: 3.3.1
  *
  * History: see fofs.h
  *
@@ -32,8 +32,8 @@ SET_TRACE_LEVEL(10)
 #endif
 
 /* 
- * Using sin function is more then 10 times slower on a intel core i7-4790K
- * processor, using a single core 
+ * Using sin function instead of wave table is more then 10 times
+ * slower on a intel core i7-4790K processor, using a single core
 */
 #define FOF_USE_WAVE_TABLE
 
@@ -154,26 +154,26 @@ void fof_set_trace_level(int level)
 
 static inline void fof_compute_Fof(Fof* fof, int n1, int n2, int n3, Sample* buf)
 {
-  int i, nn;
-  TRACE_3(7, "fof_compute_Fof: %d %d %d",n1, n2, n3);
-  TRACE_4(7, "fof_compute_Fof buf: %p a: %f phi: %f the: %f",
-	  buf, fof->a, fof->phi, fof->the);
- 
   /*
    * Optimization: Move fof parameters to Regs,
    * speed up from 5.9 nsec / sample to 2.1 nsec / sample = factor 2.8
    */
+  register int i;
   register float phi=fof->phi;
   register float dphi = fof->dphi;
   register float a=fof->a;
   register float da = fof->da;
-  register float the=fof->the;
-  register float dthe = fof->dthe;
-  register float cut = fof->cut;
-
-  TRACE_4(8, "phi: %8.3f\ndphi: %8.3f\na: %5.3f\nda: %5.3f\n",
+  
+  TRACE_3(7, "fof_compute_Fof: %d %d %d",n1, n2, n3);
+  TRACE_4(7, "    buf: %p a: %f phi: %f the: %f",
+	  buf, fof->a, fof->phi, fof->the);
+ 
+  TRACE_4(8, "   phi: %8.3f\ndphi: %8.3f\na: %5.3f\nda: %5.3f\n",
 	   phi, dphi, a, da);
-  TRACE_2(8, "the: %8.3f\ndthe: %8.3f\n", the, dthe);
+  TRACE_2(8, "   the: %8.3f\ndthe: %8.3f\n", the, dthe);
+  {
+    register float the=fof->the;
+    register float dthe = fof->dthe;
 
   for (i = 0; i < n1; i++)
     {
@@ -189,7 +189,8 @@ static inline void fof_compute_Fof(Fof* fof, int n1, int n2, int n3, Sample* buf
       a *= da;
       the += dthe;
     }
-  fof->the=the;
+    fof->the=the;
+  }
 
 #ifdef _DEBUG_
   gfVals[0] = 2;
@@ -209,23 +210,25 @@ static inline void fof_compute_Fof(Fof* fof, int n1, int n2, int n3, Sample* buf
 #ifdef _DEBUG_
   gfVals[0] = 3;
 #endif
+  {
+    register float cut = fof->cut;
 
-  for (i = 0; i < n3; i++)
-    {
+    for (i = 0; i < n3; i++)
+      {
 #ifdef FOF_USE_WAVE_TABLE
-      *buf++ = a * gFof_waveTable[(int)phi & WAVETABLEMASK];
+	*buf++ = a * gFof_waveTable[(int)phi & WAVETABLEMASK];
 #else
-      *buf++ = a * sin(phi);
+	*buf++ = a * sin(phi);
 #endif
-      phi += dphi;
-      a += cut;
-    }
-
-  fof->phi=phi;
-  fof->a=a;
+	phi += dphi;
+	a += cut;
+      }
+  }
+  fof->phi = phi;
+  fof->a = a;
 
 #ifdef FOFS_TRACE
-  if(FOFS_g_trace_level>=7)
+  if(FOFS_g_trace_level>=10)
     {
       float * cp = buf;
       float rms =0.0f;
@@ -238,7 +241,7 @@ static inline void fof_compute_Fof(Fof* fof, int n1, int n2, int n3, Sample* buf
 	}
       rms = sqrt(rms/(float) n);
       if(rms>0.0f)
-	printf("fof_compute_Fof rms= %f\n", rms);
+	printf("    rms= %8.3f\n", rms);
     }
 #endif
 }
@@ -246,49 +249,90 @@ static inline void fof_compute_Fof(Fof* fof, int n1, int n2, int n3, Sample* buf
 static inline void fof_compute_G_Fof(Fof* fof, int n1, int n2, int n3, Sample *buf)
 {
   register int i;
+  register float phi=fof->phi;
+  register float dphi = fof->dphi;
+  register float ddphi = fof->ddphi;
+  register float a=fof->a;
+  register float da = fof->da;
   
-  TRACE(6, "fof_compute_G_Fof");
+  TRACE_3(7, "fof_compute_G_Fof: %d %d %d\n",n1, n2, n3);
+  TRACE_4(7, "    buf: %p a: %5.3f phi: %8.3f the: %8.3f\n",
+	  buf, a, phi, the);
+  TRACE_5(8, "    da: %8.3f dphi: %8.3f ddphi: %8.3f dthe: %8.3f cut: %8.3f\n",
+	  da, dthe, dphi, ddphi, dthe);
+  {
+    register float the=fof->the;
+    register float dthe = fof->dthe;
 
-  for (i = 0; i < n1; i++)
-    {
+    for (i = 0; i < n1; i++)
+      {
 #ifdef FOF_USE_WAVE_TABLE
-      *buf++ += fof->a * gFof_waveTable[(int)fof->phi & WAVETABLEMASK]
-	* (1.0f - gFof_waveTable[(int)fof->the  & WAVETABLEMASK]) * 0.5f;
+	*buf++ = a * gFof_waveTable[(int)phi & WAVETABLEMASK]
+	  * (1.0f - gFof_waveTable[(int)the  & WAVETABLEMASK]) * 0.5f;
 #else
-      *buf++ += fof->a * sinf(fof->phi) * (1.0f - cosf(fof->the)) * 0.5f;
+	*buf++ += a * sinf(phi) * (1.0f - cosf(the)) * 0.5f;
 #endif
-
-      fof->phi += fof->dphi;
-      fof->dphi *= fof->ddphi;
-      fof->a *= fof->da;
-      fof->the += fof->dthe;
-    }
-
-  for (i = 0; i < n1; i++)
-    {
-#ifdef FOF_USE_WAVE_TABLE
-      *buf++ += fof->a * gFof_waveTable[(int)fof->phi & WAVETABLEMASK];
-#else
-      *buf++ += fof->a * sin(fof->phi);
-#endif
-
-      fof->phi += fof->dphi;
-      fof->dphi *= fof->ddphi;
-      fof->a *= fof->da;
-    }
+	
+	phi += dphi;
+	dphi *= ddphi;
+	a *= da;
+	the += dthe;
+      }
+    fof->the = the;
+  }
 
   for (i = 0; i < n2; i++)
     {
 #ifdef FOF_USE_WAVE_TABLE
-      *buf++ += fof->a * gFof_waveTable[(int)fof->phi & WAVETABLEMASK];
+      *buf++ = a * gFof_waveTable[(int)phi & WAVETABLEMASK];
 #else
-      *buf++ += fof->a * sin(fof->phi);
+      *buf++ = a * sin(phi);
 #endif
-      fof->phi += fof->dphi;
-      fof->dphi *= fof->ddphi;
-      /* fof->a *= fof->da; */
-      fof->a += fof->cut;
+      phi += dphi;
+      dphi *= ddphi;
+      a *= da;
     }
+#ifdef _DEBUG_
+  gfVals[0] = 3;
+#endif
+
+  {
+    register float cut = fof->cut;
+
+    for (i = 0; i < n3; i++)
+      {
+#ifdef FOF_USE_WAVE_TABLE
+	*buf++ = a * gFof_waveTable[(int)phi & WAVETABLEMASK];
+#else
+	*buf++ = a * sin(phi);
+#endif
+	phi += dphi;
+	dphi *= ddphi;
+	a += cut;
+      }
+  }
+  
+  fof->phi = phi;
+  fof->dphi = dphi;
+  fof->a = a;
+
+#ifdef FOFS_TRACE
+  if(FOFS_g_trace_level>=10)
+    {
+      float * cp = buf;
+      float rms =0.0f;
+      int n = n1+n2+n3, ii;
+      
+      for(ii=0; ii<n; ii++)
+	{
+	  rms += *cp * *cp;
+	  cp++;
+	}
+      rms = sqrt(rms/(float) n);
+      if(rms>0.0f)
+	printf("    rms= %8.3f\n", rms);
+    }
+#endif
 }
 
 static inline void fof_compute_M_Mix(Fof* fof, int n0, int n1, Sample *in, Sample *out)
