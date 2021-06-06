@@ -9,9 +9,13 @@
  *
  * Purpose: A software fof-syntesizer.
  *
- * Version: 3.3.2
+ * Version: 3.3.3
  *
  * History:
+ *
+ *   2021.06.06 PLu V3.3.3
+ *   Glissando was not working. Type mask was missing in case of
+ *   non interleaved mixing in fof_computeFof.
  *
  *   2021.06.05 PLu V3.3.2
  *   Made register declarations more local.

@@ -9,7 +9,7 @@
  *
  * Purpose: A software fof-syntesizer.
  *
- * Version: 3.3.2
+ * Version: 3.3.3
  *
  * History: see fofs.h
  *
@@ -585,7 +585,7 @@ void fof_computeFof(Fof* fof, int chn, uint64_t iBeg, uint64_t iEnd, Sample **bu
     }
   else
     {
-    switch (fof->type)
+    switch (fof->type & FOF_Mask_T)
       {
       case FOF_Type_M:
 	fof_compute_M_Mix(fof, n0, n1, gFof_buffer, *buf);
