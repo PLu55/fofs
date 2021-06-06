@@ -9,9 +9,12 @@
  *
  * Purpose: A software fof-syntesizer.
  *
- * Version: 3.3.1
+ * Version: 3.3.2
  *
  * History:
+ *
+ *   2021.06.05 PLu V3.3.2
+ *   Made register declarations more local.
  *
  *   2021.06.05 PLu V3.3.1
  *   Fixed the problem that Fofs with glissando was not correctly computed.  

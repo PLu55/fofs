@@ -9,7 +9,7 @@
  *
  * Purpose: A software fof-syntesizer.
  *
- * Version: 3.3.1
+ * Version: 3.3.2
  *
  * History: see fofs.h
  *
@@ -175,20 +175,20 @@ static inline void fof_compute_Fof(Fof* fof, int n1, int n2, int n3, Sample* buf
     register float the=fof->the;
     register float dthe = fof->dthe;
 
-  for (i = 0; i < n1; i++)
-    {
-
+    for (i = 0; i < n1; i++)
+      {
+	
 #ifdef FOF_USE_WAVE_TABLE
-      *buf++ = a * gFof_waveTable[(int)phi & WAVETABLEMASK] *
-	(1.0f - gFof_waveTable[(int)the & WAVETABLEMASK]) * 0.5f;
+	*buf++ = a * gFof_waveTable[(int)phi & WAVETABLEMASK] *
+	  (1.0f - gFof_waveTable[(int)the & WAVETABLEMASK]) * 0.5f;
 #else
-      *buf++ = a * sinf(phi) * (1.0f - cosf(the)) * 0.5f;
+	*buf++ = a * sinf(phi) * (1.0f - cosf(the)) * 0.5f;
 #endif
- 
-      phi += dphi;
-      a *= da;
-      the += dthe;
-    }
+	
+	phi += dphi;
+	a *= da;
+	the += dthe;
+      }
     fof->the=the;
   }
 
