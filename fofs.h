@@ -162,7 +162,7 @@ extern void fof_add(FofBank* bank,
    *		freq: center frequency [Hz].
    *		gliss: glissando [oct/s].
    *		phi: initial phase [2pi rad].
-   *		beta: attac time [s].
+   *		beta: attac time [s]. Note, it's not beta as Rodet defines it.
    *		alpha: decay rate (exponential), alpha = bw/pi
    *		amin: cutoff level.
    *		cutoff: cutoff time [s].
