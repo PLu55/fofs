@@ -1,7 +1,7 @@
 /*
  * File fofs.c
  *
- * Copyright: c 1992-2021 by Peter Lunden
+ * Copyright: c 1992-2023 by Peter Lunden
  *
  * Date of Creation:  1992.04.26
  *
@@ -9,7 +9,7 @@
  *
  * Purpose: A software fof-syntesizer.
  *
- * Version: 3.3.3
+ * Version: 4.pre-alpha
  *
  * History: see fofs.h
  *
@@ -21,11 +21,13 @@
 #include <string.h>
 #include <stdint.h>
 #include "fofs.h"
+#include "fofs_private.h"
+#include "memory.h"
 
-//#define FOFS_TRACE 1
+#define FOFS_TRACE 1
 #include "trace.h"
 
-SET_TRACE_LEVEL(10)
+//SET_TRACE_LEVEL(10)
 
 #ifdef __SSE3__
 #include <pmmintrin.h>
@@ -60,71 +62,15 @@ typedef int bool;
 #define true 1
 #define false 0
 
-typedef enum
-  {
-   FOF_Type_M = 1,                  /* mono */
-   FOF_Type_M_G = 129,              /* mono and glissando */
-   FOF_Type_S = 2, 	            /* stereo */
-   FOF_Type_S_G = 130,              /* stereo and glissando */
-   FOF_Type_Q = 3,                  /* quad */
-   FOF_Type_Q_G = 131,              /* quad with glissando */
-   FOF_Type_AMB1D = 4,              /* ambisonics first order with distance */
-   FOF_Type_AMB1D_G = 132,          /* ambisonics first order with distance and glissando */
-   FOF_Mask_T = 127,                /* type mask */ 
-   FOF_Mask_G = 128                 /* glissando mask */ 
-  } FofType;
 
-typedef enum
-  {
-   FOF_State_0, 		    /* no started yet */
-   FOF_State_1, 		    /* cosine attack part */
-   FOF_State_2,	                    /* decay phase */
-   FOF_State_3,	                    /* cutoff phase */
-   FOF_State_Dead	            /* no more samples to compute */
-} FofState;
-
-typedef struct Fof_S Fof;
-
-struct Fof_S
-{
-  Fof* next;                        /* link to the next fofs in the list */
-  FofType type;                     /* type of fof */
-  FofState state;                   /* current state of the fof */
-  int64_t start;	            /* start sample */
-  int64_t end;		            /* last sample */
-  int64_t endP1;	            /* last sample in phase one (attac) */
-  int64_t endP2;	            /* last sample in phase two (decay) */
-  double a, da;                     /* amplitude and delta amplitude */
-  float al;                         /* amp left (front) */
-  float ar;                         /* amp right (front) */
-  float abl;                        /* amp left back */
-  float abr;                        /* amp right back */
-  float ad;                         /* distance related amplitude of direct sound */
-  float phi, dphi, ddphi;
-  float the, dthe;
-  float p, dp;
-  float cut;
-};
-
-struct FofBank_S
-{
-  Fof* fofs;                        /* link to next in the list of active fofs */
-  Fof* freeList;                    /* list of free fofs */
-  void* (*alloc)(void*,size_t);     /* memory allocation */
-  void (*free)(void*, void *);      /* free memory */
-  void* user_data;                  /* data used in memory allocation */ 
-  double sampleRate;                /* sample rate [Hz] */
-  double wtDur;                     /* duration of wavetab */
-  FofMode mode;                     /* mode of the fof generators in this bank */  
-  int channels;                     /* number of channels */
-  int64_t n;                        /* index of first sample in next buffer */
-};
+#define CACHE_LINE_SIZE 64
 
 #ifdef FOF_USE_WAVE_TABLE
-static float gFof_waveTable[WAVETABLESIZE];
+static float gFof_waveTable[WAVETABLESIZE] __attribute__ ((aligned (CACHE_LINE_SIZE)));
 #endif
 
-static float gFof_buffer[MAX_BUFFER_SIZE];
+/* TODO: buffer must be local to a thread to avoid false sharing */
+static float gFof_buffer[MAX_BUFFER_SIZE] __attribute__ ((aligned (CACHE_LINE_SIZE)));
 
 static int gFof_initialized = 0;
 
@@ -146,6 +92,10 @@ static float fof_amax(float alpha, float beta)
     return 0.0; /* pathologic case */
 }
 
+int fof_getCount(FofBank* bank)
+{
+  return bank->m;
+}
 
 void fof_set_trace_level(int level)
 {
@@ -164,16 +114,17 @@ static inline void fof_compute_Fof(Fof* fof, int n1, int n2, int n3, Sample* buf
   register float a=fof->a;
   register float da = fof->da;
   
+  
   TRACE_3(7, "fof_compute_Fof: %d %d %d",n1, n2, n3);
   TRACE_4(7, "    buf: %p a: %f phi: %f the: %f",
 	  buf, fof->a, fof->phi, fof->the);
  
   TRACE_4(8, "   phi: %8.3f\ndphi: %8.3f\na: %5.3f\nda: %5.3f\n",
 	   phi, dphi, a, da);
-  TRACE_2(8, "   the: %8.3f\ndthe: %8.3f\n", the, dthe);
   {
     register float the=fof->the;
     register float dthe = fof->dthe;
+    TRACE_2(8, "   the: %8.3f\ndthe: %8.3f\n", the, dthe);
 
     for (i = 0; i < n1; i++)
       {
@@ -256,13 +207,13 @@ static inline void fof_compute_G_Fof(Fof* fof, int n1, int n2, int n3, Sample *b
   register float da = fof->da;
   
   TRACE_3(7, "fof_compute_G_Fof: %d %d %d\n",n1, n2, n3);
-  TRACE_4(7, "    buf: %p a: %5.3f phi: %8.3f the: %8.3f\n",
-	  buf, a, phi, the);
-  TRACE_5(8, "    da: %8.3f dphi: %8.3f ddphi: %8.3f dthe: %8.3f cut: %8.3f\n",
-	  da, dthe, dphi, ddphi, dthe);
   {
     register float the=fof->the;
     register float dthe = fof->dthe;
+    TRACE_4(7, "    buf: %p a: %5.3f phi: %8.3f the: %8.3f\n",
+	    buf, a, phi, the);
+    TRACE_5(8, "    da: %8.3f dphi: %8.3f ddphi: %8.3f dthe: %8.3f cut: %8.3f\n",
+	    da, dthe, dphi, ddphi, dthe);
 
     for (i = 0; i < n1; i++)
       {
@@ -496,16 +447,23 @@ static inline void fof_compute_AMB1D_Mix_NI(Fof* fof, int n0, int n1, Sample *in
     }
 }
 
-void fof_computeFof(Fof* fof, int chn, uint64_t iBeg, uint64_t iEnd, Sample **buf, bool interleaved)
+void fof_computeFof(Fof* fof, int chn, uint64_t iBeg, uint64_t iDur, Sample **buf, bool interleaved)
+//void fof_computeFof(Fof* fof, int chn, uint64_t iBeg, uint64_t iEnd, Sample **buf, bool interleaved)
 {
   int i, n0 = 0, n1 = 0, n2 = 0, n3 = 0;
 
-  TRACE(6, "fof_computeFof");
-  if (fof->end < iEnd) /* ends in this buffer */
-    iEnd = fof->end;
+  uint64_t iEnd = iBeg + iDur;
+  
+  TRACE_1(6, "fof_computeFof ---> fof*: %p", fof);
+  if (fof->start + fof->dur < iEnd) /* ends in this buffer */
+    {
+      TRACE(7, "fof_computeFof fof ends, adjust iEnd");
+      iEnd = fof->start + fof->dur;
+    }
 
   if (fof->start > iBeg)
     { /* starts in this buffer, let buf point to the start sample */
+      TRACE(7, "fof_computeFof fof begins");
       i = iBeg;
       iBeg = fof->start;
       n0 = (iBeg - i);
@@ -514,10 +472,10 @@ void fof_computeFof(Fof* fof, int chn, uint64_t iBeg, uint64_t iEnd, Sample **bu
   if (fof->state == FOF_State_1)
     {
 
-      if (fof->endP1 <= iEnd)
+      if (fof->start + fof->durP1 <= iEnd)
 	{
-	  TRACE(7, "fof_computeFof state: FOF_State_1 is ended");
-	  n1 = fof->endP1 - iBeg + 1;
+	  TRACE(7, "fof_computeFof state: FOF_State_1 endeds");
+	  n1 = fof->start + fof->durP1 - iBeg + 1;
 	  iBeg += n1;
 	  fof->state = FOF_State_2;
 	}
@@ -530,10 +488,10 @@ void fof_computeFof(Fof* fof, int chn, uint64_t iBeg, uint64_t iEnd, Sample **bu
 
   if (fof->state == FOF_State_2)
     {
-      if (fof->endP2 <= iEnd)
+      if (fof->start + fof->durP2 <= iEnd)
 	{
-	  TRACE(7, "fof_computeFof state: FOF_State_2 is ended");
-	  n2 = fof->endP2 - iBeg + 1;
+	  TRACE(7, "fof_computeFof state: FOF_State_2 endeds");
+	  n2 = fof->start + fof->durP2 - iBeg + 1;
 	  iBeg += n2;
 	  fof->state = FOF_State_3;
 	}
@@ -548,8 +506,8 @@ void fof_computeFof(Fof* fof, int chn, uint64_t iBeg, uint64_t iEnd, Sample **bu
     {
       TRACE(7, "fof_computeFof state: FOF_State_3");
 
-      /*    if (fof->endP2 <= iEnd)*/
-      if (fof->end <= iEnd)
+      /*    if (fof->start + fof->durP2 <= iEnd)*/
+      if (fof->start + fof->dur <= iEnd)
 	fof->state = FOF_State_Dead;
       n3 = iEnd - iBeg + 1;
     }
@@ -618,15 +576,6 @@ void fof_computeFof(Fof* fof, int chn, uint64_t iBeg, uint64_t iEnd, Sample **bu
 
 }
 
-static inline void* fof_alloc(void* data, size_t bytes)
-{
-  return malloc(bytes);
-}
-
-static inline void fof_free(void* data, void* ptr)
-{
-  free(ptr);
-}
 
 static inline void fof_link(Fof* fof,Fof* *fofList)
 {
@@ -634,6 +583,7 @@ static inline void fof_link(Fof* fof,Fof* *fofList)
   *fofList = fof;
 }
 
+#if 0
 static Fof* fof_newFof(FofBank* bank)
 {
   if (bank->freeList) {
@@ -641,10 +591,11 @@ static Fof* fof_newFof(FofBank* bank)
 
     tmp = bank->freeList;
     bank->freeList = bank->freeList->next;
+    bank->m++;
     return tmp;
 
   } else {
-
+    bank->m++;
     return (Fof*) bank->alloc(bank->user_data, sizeof(Fof));
   }
 }
@@ -653,29 +604,17 @@ static inline void fof_freeFof(FofBank* bank, Fof* fof)
 {
   fof->next = bank->freeList;
   bank->freeList = fof;
+  bank->m--;
 }
+#endif
 
-void fof_freeBank(FofBank* bank)
-{
-  Fof* fof;
 
-  while ((fof = bank->fofs)) {
-    bank->fofs = bank->fofs->next;
-    bank->free(bank->user_data, fof);
-  }
-  while ((fof = bank->freeList)) {
-    bank->freeList = bank->freeList->next;
-    bank->free(bank->user_data,fof);
-  }
 
-  bank->free(bank->user_data, bank);
-}
-
+#if 0
 FofBank* fof_newBank(int sampleRate, FofMode mode)
 {
   return fof_newBankMem(sampleRate, mode, fof_alloc, fof_free, NULL);
 }
-
 
 FofBank* fof_newBankMem(int sampleRate, 
                         FofMode mode,
@@ -684,6 +623,7 @@ FofBank* fof_newBankMem(int sampleRate,
                         void* user_data)
 {
   FofBank* fb;
+  int status;
 
   TRACE(4,"fof_newBank");
   
@@ -693,13 +633,14 @@ FofBank* fof_newBankMem(int sampleRate,
       if (freemem == NULL)
       freemem = fof_free; 
   */
-
-  fb = (FofBank*) alloc(user_data, sizeof(FofBank));
+  fb = allocateBank(&status);
+  //fb = (FofBank*) alloc(user_data, sizeof(FofBank));
   if (fb)
     {
+      fof_preAllocateFofs(fb, 0);
+
       fb->n = 0;
-      fb->fofs = NULL;
-      fb->freeList= NULL;
+      fb->m = 0;
       fb->mode = mode;
       switch(mode)
 	{
@@ -720,27 +661,77 @@ FofBank* fof_newBankMem(int sampleRate,
 	}
 
       fb->sampleRate = sampleRate;
-      fb->alloc = alloc;
-      fb->free = freemem;
-      fb->user_data = user_data;
 
 #ifdef FOF_USE_WAVE_TABLE
+      
       fb->wtDur = ((double) WAVETABLESIZE) /  fb->sampleRate;
 
       if(!gFof_initialized)
-	{
-	  int i;
+      {
+	TRACE(7,"fof_newBank compute waveTable");
+	int i;
+	
+	gFof_initialized=1;
 
-	  gFof_initialized=1;
+	for (i=0;i<WAVETABLESIZE;i++)
+	  gFof_waveTable[i] = sinf ((float)i*(PI2/WAVETABLESIZE));
 
-	  for (i=0;i<WAVETABLESIZE;i++)
-	    gFof_waveTable[i] = sinf ((float)i*(PI2/WAVETABLESIZE));
-
-	}
+      }
 #endif
 
     }
   return fb;
+}
+#endif
+
+void computeWaveTable()
+{
+  if(!gFof_initialized)
+  {
+    TRACE(7,"computeWaveTable");
+    
+    gFof_initialized=1;
+    
+    for (int i=0; i<WAVETABLESIZE; i++)
+      gFof_waveTable[i] = sinf ((float)i*(PI2/WAVETABLESIZE));
+  }
+}
+
+FofBank* fof_newBank(int sampleRate, FofMode mode, int allocFofs)
+{
+  FofBank* bank;
+  int status ;
+  TRACE(7,"fof_newBank --->");
+  gFof_initialized = 0;
+  bank = allocateBank(&status);
+  if (bank != NULL)
+  {
+    bank->chunks = NULL;
+    bank->n = 0;
+    bank->m = 0;
+    bank->mode = mode;
+    bank->channels = fof_ModeToChannels(mode);
+    bank->sampleRate = sampleRate;
+    bank->wtDur = ((double) WAVETABLESIZE) /  bank->sampleRate;
+
+    if (allocFofs > 0)
+    {
+      status = fof_preAllocateFofs(bank, allocFofs);
+      TRACE_1(7,"fof_newBank allocate fof chunks status: %d", status);
+      if (status != NULL)
+      {
+	free(bank);
+	return NULL;
+      }
+    }
+  }
+  
+#ifdef FOF_USE_WAVE_TABLE
+  computeWaveTable();
+#endif
+  
+  TRACE(7,"fof_newBank <---");
+  return bank;
 }
 
 inline void fof_add(FofBank* bank,
@@ -758,27 +749,33 @@ void fof_add_v(FofBank* bank, double time, float* args)
 {
   
   int cutDur;
+  Chunk* chunk;
   register Fof* fof;
   register double sr;
   int64_t n;
+  
 
-  TRACE(1, "fof_add_v\n");
+  TRACE(1, "fof_add_v");
 
   TRACE_4(5, "  ampl: %5.3f\n  freq: %7.1f\n  gliss: %5.2f\n  phi: %f",
 	  args[0],  args[1], args[2], args[3]);
-  TRACE_4(5, "  beta: %f\n  alpha: %f\n	 amin: %f\n  cutoff: %f",
+  TRACE_4(5, "  beta: %f\n  alpha: %f\n  amin: %f\n  cutoff: %f",
 	  args[4], args[5], args[6], args[7]);
-  TRACE_3(5, "  pan1: %f\n pan2: %f\n  pan3: %f",
+  TRACE_3(5, "  pan1: %f\n  pan2: %f\n  pan3: %f\n",
 	  args[8], args[9], args[10]);
   
   sr = bank->sampleRate;
   n  = time * sr + 0.5;
 
-  if (n-bank->n < 0) return; // should have started in the past.
+  if (n-bank->n < 0) return; // should have started in the past, ignore it.
 
-  fof = fof_newFof(bank);
+  //fof = fof_newFof(bank);
+  fof = allocateFof(bank);
+  chunk = fof->chunk;
+  fof->next = fof->chunk->fofs;
+  fof->chunk->fofs = fof;
 
-  TRACE(5,"fof_add_v, memory allocated.\n");
+  TRACE(5,"fof_add_v, memory allocated");
 
   {
     register double alpha, beta, amax;
@@ -807,7 +804,7 @@ void fof_add_v(FofBank* bank, double time, float* args)
     fof->dthe = M_PI / beta;
 #endif
   
-    fof->endP1 = fof->start + beta;
+    fof->durP1 = beta;
   
     fof->a = args[FOF_ARG_ampl] / amax;      /*  Normalize for peek amplitude*/
     amax = args[FOF_ARG_amin] * amax;        /* Normalize cutoff level */ 
@@ -817,17 +814,17 @@ void fof_add_v(FofBank* bank, double time, float* args)
 
     // There are possible sources of error in the computation of cut
     // for instance if beta phase is overlapping then the level will be wrong.
-    fof->endP2 = fof->start + floor( log( amax ) / -alpha + 0.5 );
+    fof->durP2 = floor( log( amax ) / -alpha + 0.5 );
     
-    if(fof->endP2 < fof->endP1)
-      fof->endP2=fof->endP1;
+    if( fof->durP2 <  fof->durP1)
+      fof->durP2 = fof->durP1;
     
     cutDur = args[FOF_ARG_cutoff] * sr + 0.5;
-    fof->end = fof->endP2 + cutDur;
-    //(fof->endP2 - fof->start);
+    fof->dur = fof->durP2 + cutDur;
+    //(fof->start + fof->durP2 - fof->start);
     
-    if(fof->end < fof->endP2)
-      fof->end=fof->endP2;
+    if(fof->dur < fof->durP2)
+      fof->dur = fof->durP2;
     
     fof->cut = -amax * fof->a / cutDur;
   }
@@ -857,7 +854,7 @@ void fof_add_v(FofBank* bank, double time, float* args)
       double pan1, pan2, pan3;
 
     case FOF_STEREO:  
-      TRACE(4,"fof_add_v case FOF_STEREO\n");
+      TRACE(4,"fof_add_v case: FOF_STEREO");
       fof->type = FOF_Type_S;
       pan1 = args[FOF_ARG_pan1];
 
@@ -872,7 +869,7 @@ void fof_add_v(FofBank* bank, double time, float* args)
       break;
 
     case FOF_QUAD:
-      TRACE(4,"fof_add_v case FOF_QUAD\n");
+      TRACE(4,"fof_add_v case FOF_QUAD");
       fof->type = FOF_Type_Q;
       pan1 = args[FOF_ARG_pan1];
       pan2 = args[FOF_ARG_pan2];
@@ -892,7 +889,7 @@ void fof_add_v(FofBank* bank, double time, float* args)
       /* The output is FuMa normalized and in FuMa 
        * channel sequence (W, X, Y, Z). 
        */ 
-      TRACE(4,"fof_add_v case FOF_AMB1\n");
+      TRACE(4,"fof_add_v case FOF_AMB1");
       fof->type = FOF_Type_Q;
       pan1 = args[FOF_ARG_pan1];
       pan2 = args[FOF_ARG_pan2];
@@ -908,7 +905,7 @@ void fof_add_v(FofBank* bank, double time, float* args)
       /* The output is FuMa normalized and in FuMa 
        * channel sequence (W, X, Y, Z, Wrev, Xrev, Yrev, Zrev). 
        */ 
-      TRACE(4,"fof_add_v case FOF_AMB1D\n");
+      TRACE(4,"fof_add_v case FOF_AMB1D");
       fof->type = FOF_Type_AMB1D;
       pan1 = args[FOF_ARG_pan1];
       pan2 = args[FOF_ARG_pan2];
@@ -923,12 +920,12 @@ void fof_add_v(FofBank* bank, double time, float* args)
       break;
 
     case FOF_MONO:
-      TRACE(4,"fof_add_v case FOF_Mono\n");
+      TRACE(4,"fof_add_v case FOF_Mono");
       fof->type = FOF_Type_M;
       break;
 
     default:
-      TRACE(4,"fof_add_v case default\n");
+      TRACE(4,"fof_add_v case default");
       fof->type = FOF_Type_M;
       break;
     }
@@ -939,69 +936,60 @@ void fof_add_v(FofBank* bank, double time, float* args)
   }
 
   TRACE_5(7, "...\n  type: %2d\n  start: %ld\n  end: %ld\n  endP1: %ld\n  endP2: %ld\n",     
-	  fof->type, fof->start, fof->end, fof->endP1,  fof->endP2);
+	  fof->type, fof->start, fof->start + fof->dur, fof->start + fof->durP1,
+	  fof->start + fof->durP2);
+  TRACE_1(8, "  cut: %8.6f\n", fof->cut);
   TRACE_5(8, "  al: %5.3f\n  ar: %5.3f\n  abl: %5.3f\n  abr: %5.3f\n  ad: %5.3f\n",    
 	  fof->al, fof->ar, fof->abl, fof->abr, fof->ad);
-  TRACE_1(8, "  cut: %8.6f\n", fof->cut);
 
-  fof->next = bank->fofs;
-  bank->fofs = fof;
 }
 
-void fof_scanList(FofBank* bank, uint64_t iBeg, uint64_t iEnd, Sample **buf, bool interleaved )
-/* iBeg = first sample in buffer, iEnd = last sample in buffer. */
+void fof_scanList(FofBank* bank, uint64_t iBeg, uint32_t iDur, Sample **buf, bool interleaved )
 {
+  Chunk* chunk;
   Fof *curFof, *tmp;
-
-  TRACE_2(8,"fof_scanList %zd %zd", iBeg, iEnd );
-  curFof = bank->fofs;
-  bank->fofs = NULL;
-
-#if 0
-#pragma omp parallel default(shared)
+  uint64_t iEnd = iBeg + iDur;
+  TRACE_2(8,"fof_scanList %zd %d", iBeg, iDur );
+  
+  chunk = bank->chunks;
+  
+  while (chunk)
   {
-#pragma omp single private(p)
-    {
-      p = listhead ;      p is firstprivate inside
-			    this task
-	while (p) {
-#pragma omp task
-	  process (p)
-	    p=next (p) ;
-	}
-    }
-  }
-#endif
-
-  while (curFof)
+    curFof = chunk->fofs;
+    chunk->fofs = 0;
+    
+    while (curFof)
     {
       if (curFof->state == FOF_State_0)
+      {
+	if (curFof->start <= iEnd)
 	{
-	  if (curFof->start <= iEnd)
-	    {
-	      curFof->state = FOF_State_1;
-	      fof_computeFof (curFof, bank->channels, iBeg, iEnd, buf, interleaved);
-	    }
+	  curFof->state = FOF_State_1;
+	  fof_computeFof (curFof, bank->channels, iBeg, iDur, buf, interleaved);
 	}
+      }
       else
-	{
-	  fof_computeFof (curFof, bank->channels, iBeg, iEnd, buf, interleaved);
-	}
-
+      {
+	fof_computeFof (curFof, bank->channels, iBeg, iDur, buf, interleaved);
+      }
+      
       tmp = curFof->next;
 
+      
       if (curFof->state != FOF_State_Dead)
-	{
-	  curFof->next = bank->fofs;
-	  bank->fofs = curFof;
-	}
+      {
+	curFof->next = chunk->fofs;
+	chunk->fofs = curFof;
+      }
       else
-	{
-	  fof_freeFof(bank, curFof);
-	}
+      {
+	freeFof(bank, curFof);
+      }
 
       curFof = tmp;
     }
+    chunk = chunk->next;
+  }
   TRACE(10,"fof_scanList: <--- Exit");
 }
 
@@ -1024,16 +1012,16 @@ int fof_next(FofBank* bank, int n, Sample** buf)
 {
   int i;
 
-  TRACE_1(9,"fof_next %d", n );
+  TRACE_1(9,"fof_next ---> n: %d", n );
 
   for(i=0; i< bank->channels; i++)
-    {
-      TRACE_2(10, "fof_next buf[%d]: %p", i, buf[i]); 
-      memset(buf[i], 0, n*sizeof(Sample));
-    }
-  int64_t next = bank->n + n;
-  fof_scanList(bank, bank->n, next - 1, buf, false);
-  bank->n = next;
+  {
+    TRACE_2(10, "fof_next buf[%d]: %p", i, buf[i]); 
+    memset(buf[i], 0, n*sizeof(Sample));
+  }
+
+  fof_scanList(bank, bank->n, n, buf, false);
+  bank->n = bank->n + n;
 
   TRACE(9,"fof_next: <--- Exit");
 
@@ -1046,8 +1034,8 @@ double fof_time(FofBank* bank)
 }
 
 
-extern int64_t fof_timeI(FofBank* bank)
+extern uint64_t fof_timeI(FofBank* bank)
 {
-  return (double) bank->n ;
+  return bank->n ;
 }
 

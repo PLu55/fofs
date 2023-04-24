@@ -56,3 +56,7 @@ fofstest
 fofstiming
 
 fofsplot
+
+build/
+
+old/

@@ -1,7 +1,7 @@
 /*
  * File fofs.h
  *
- * Copyright: c 1992-2021 by Peter Lunden
+ * Copyright: c 1992-2023 by Peter Lunden
  *
  * Date of Creation:  1992.04.26
  *
@@ -9,9 +9,12 @@
  *
  * Purpose: A software fof-syntesizer.
  *
- * Version: 3.3.3
+ * Version: 4.pre-alpha
  *
  * History:
+ *
+ *   2023.04.22 PLu V4.pre-alpha
+ *   Implemented counting of live fofs, new API entry fof_getCount.
  *
  *   2021.06.06 PLu V3.3.3
  *   Glissando was not working. Type mask was missing in case of
@@ -136,6 +139,18 @@ enum {
   FOF_NUMARGS
 };
 
+enum {
+  FOF_STATUS_SUCCESS = 0,
+  FOF_STATUS_FALIURE = -1,
+  FOF_ERR_MEM = 1
+};
+
+extern int fof_preAllocateFofs(FofBank* bank, int n);
+  /* Preallocate the number of chunk that can contain n fofs */
+
+extern FofBank* fof_newBank(int sampleRate, FofMode mode, int allocFofs);
+
+  #if 0
 extern FofBank* fof_newBank(int sampleRate, FofMode mode);
   /* Allocates a new fof bank. It must be called before any fof can be added */
 
@@ -145,7 +160,8 @@ extern FofBank* fof_newBankMem(int sampleRate,
                                void (*freemem)(void*, void*), 
                                void* user_data);
   /* Allocates a new fof bank with given memory management. It must be called before any fof can be added */
-
+#endif
+  
 extern void fof_freeBank(FofBank* bank);
   /* Free the resources allocated by fof_newBank */
 
@@ -162,7 +178,7 @@ extern void fof_add(FofBank* bank,
    *		freq: center frequency [Hz].
    *		gliss: glissando [oct/s].
    *		phi: initial phase [2pi rad].
-   *		beta: attac time [s]. Note, it's not beta as Rodet defines it.
+   *		beta: attac time [s]. Note, it's not beta as Rodet defined it.
    *		alpha: decay rate (exponential), alpha = bw/pi
    *		amin: cutoff level.
    *		cutoff: cutoff time [s].
@@ -190,21 +206,23 @@ extern int fof_next(FofBank* bank, int n, Sample **buf);
      *       one for each channel.
      */
 
+extern int fof_getCount(FofBank* bank);
+  /* Returns the number of currently active fof.
+   */
+  
 extern double fof_time(FofBank* bank);
-  /* Returns the time of the next buffer to be computed. 
-   */
+  /* Returns the time of the next buffer to be computed.  */
 
-extern int64_t fof_timeI(FofBank* bank);
-  /* Returns the time of the next buffer to be computed. 
-   */
+extern uint64_t fof_timeI(FofBank* bank);
+  /* Returns the sample index of the next buffer to be computed. */
 
 extern void fof_set_trace_level(int level);
 
+extern int fof_ModeToChannels(FofMode mode);
+  /* Returns the number of channels that the given mode implies. */
 
 
 #ifdef __cplusplus
 }
 #endif
-
 #endif
-

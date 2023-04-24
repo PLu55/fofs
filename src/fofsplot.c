@@ -6,47 +6,29 @@
 
 #include <stdio.h>
 #include <sys/types.h>
-#include "fofs.h"
 #include <stdlib.h>
-#include <math.h>
+
+#include "fofs.h"
 
 #define BUF_SIZE 1024
 #define SAMPLE_RATE 48000
 
-float rms(int n, float* x)
+void gplot_dump_arr_f(const char* file, int N, int M, float* x)
 {
-  float r = 0.0;
-  
-  for( int i = 0; i < n; i++)
-  {
-    r += *x * *x;
-    x++;
-  }
-  return sqrt(r/(float) n);
-}
+  FILE* strm;
+  int i, j;
 
-float min(int n, float* x)
-{
-    float r = INFINITY;
-  
-  for( int i = 0; i < n; i++)
+  strm=fopen(file,"w");
+  for(i=0; i<N; i++)
   {
-    r = *x < r? *x : r;
-    x++;
+    fprintf(strm,"%d ", i);
+    for(j=0; j<M; j++)
+      {
+	fprintf(strm,"%f ", *x++);
+      }
+    fprintf(strm,"\n");
   }
-  return r;
-}
-
-float max(int n, float* x)
-{
-    float r = -INFINITY;
-  
-  for( int i = 0; i < n; i++)
-  {
-    r = *x > r? *x : r;
-    x++;
-  }
-  return r;
+  fclose(strm);
 }
 
 int main(int argc, char** args)
@@ -59,14 +41,13 @@ int main(int argc, char** args)
   float *buf, *bp;;
   float dur = 5.0f;
   int N = dur * SAMPLE_RATE;
-  float r, mi, ma;
 
   buf = (float*) malloc( N * nchan * sizeof(float));
   bp = buf;
-  bank = fof_newBank(SAMPLE_RATE, FOF_MONO);
+  bank = fof_newBank(SAMPLE_RATE, FOF_MONO, 1);
   a[FOF_ARG_ampl] = 1.0f;  
   a[FOF_ARG_freq] = 100.0f;
-  a[FOF_ARG_gliss] = 0.0f;
+  a[FOF_ARG_gliss] = 1.9f;
   a[FOF_ARG_phi] = 0.0f;
   a[FOF_ARG_beta] = 0.3f;
   a[FOF_ARG_alpha] = 2.5f;
@@ -79,21 +60,18 @@ int main(int argc, char** args)
   fof_add_v(bank, 0.0, a);
 
   while ( bp - buf + BUF_SIZE < N )
-    {
-      fof_nextI(bank, BUF_SIZE, bp);
-      bp += BUF_SIZE;
-    }
-
-  r = rms(N, buf);
-  mi = min(N, buf);
-  ma = max(N, buf);
-
-  printf("rms: %f %f %f\n", r, mi, ma);
+  {
+    //fof_nextI(bank, BUF_SIZE, bp);
+    fof_next(bank, BUF_SIZE, &bp);
+    bp += BUF_SIZE;
+  }
   
   fof_freeBank(bank);
 
-
+  /* dump for gnuplot */
+  /* sprintf(fn, "/tmp/fof.dat",i/BUF_SIZE); */
+  gplot_dump_arr_f( "/tmp/fof.dat", N, 1, buf);
   free(buf);
   
-  return 0;
+  return 1;
 }

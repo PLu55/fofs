@@ -1,0 +1,161 @@
+#include <stdio.h>
+#include "fofs.h"
+#include "memory.h"
+
+/* list of free fofs are local to a chunk */
+
+int allocateFofChunk(FofBank* bank, Chunk** chunk)
+{
+  Chunk* _chunk;
+  Fof* fof;
+  int status;
+  
+  status = posix_memalign((void**) &_chunk, FOF_CHUNK_ALIGNMENT,
+			  sizeof(Fof) * FOF_CHUNK_SIZE +
+			  sizeof(Chunk));
+  if( status != 0)
+  {
+    *chunk = NULL;
+    return status;
+  }
+  
+  _chunk->next = bank->chunks;
+  bank->chunks = _chunk;
+  fof = (Fof*)(_chunk + 1);
+  _chunk->freeFofs = fof;
+  _chunk->fofs = NULL;
+  
+  for(int i = 0; i < FOF_CHUNK_SIZE - 1; i++)
+  {
+    fof->chunk = _chunk;
+    fof->next = fof + 1;
+    fof = fof->next;
+  }
+  fof->chunk = _chunk;
+  fof->next = NULL;
+  
+  if (chunk != NULL)			  
+    *chunk = _chunk; 
+  return FOF_STATUS_SUCCESS;
+}
+
+Fof* allocateFof(FofBank* bank)
+{
+  Chunk* chunk = bank->chunks;
+  Fof* fof = NULL;
+  int status;
+  //printf("allocateFof\n");
+  while(fof == NULL)
+  {
+    if (chunk == NULL)
+    {
+      //printf("   allocateFofChunk\n");
+      status = allocateFofChunk(bank, &chunk);
+      if (status != 0)
+	return NULL;
+      
+      //chunk->next = bank->chunks;
+      //bank->chunks = chunk;
+    }	
+    else if (chunk->freeFofs != NULL)
+    {
+      //printf("   get free fof\n");
+      fof = chunk->freeFofs;
+      chunk->freeFofs = fof->next;
+      fof->next = NULL;
+    }
+    else
+    {
+      //printf("   next chunk\n");
+      chunk = chunk->next;
+    }
+  }
+  bank->m++;
+  return fof;
+}
+
+inline void linkFof(FofBank* bank, Fof* fof)
+{
+  fof->next = fof->chunk->fofs;
+  fof->chunk->fofs = fof;
+}
+ 
+void freeFof(FofBank* bank, Fof* fof)
+{
+  fof->next = fof->chunk->freeFofs;
+  fof->chunk->freeFofs = fof;
+}
+
+int fof_preAllocateFofs(FofBank* bank, int n)
+{
+  int status;
+  
+  if (n & (FOF_CHUNK_SIZE - 1))
+    n = + FOF_CHUNK_SIZE;
+  n = n / FOF_CHUNK_SIZE;
+  for(int i = 0; i < n; i++)
+  {
+    status = allocateFofChunk(bank, NULL);
+    if (status != 0)
+    {
+      return status;
+    }
+  }
+  return 0;
+}
+
+FofBank* allocateBank(int* status)
+{
+  FofBank* bank;
+  
+  *status = posix_memalign((void**) &bank, FOF_CHUNK_ALIGNMENT,
+			  sizeof(FofBank));
+  if (*status != 0)
+    return NULL;
+  return bank;
+}
+
+inline void freeChunk(Chunk* chunk)
+{
+  free(chunk);
+}
+
+void fof_freeBank(FofBank* bank)
+{
+  Chunk* chunk = bank->chunks;
+  Chunk* next;
+
+  while (chunk != NULL)
+  {
+    next = chunk->next;
+    freeChunk(chunk);
+    chunk = next;
+  }
+}
+
+int fof_ModeToChannels(FofMode mode)
+{
+  int chans;
+  
+  switch(mode)
+  {
+    case FOF_MONO:
+      chans = 1;
+      break;
+    case FOF_STEREO:
+      chans = 2;
+      break;
+    case FOF_AMB1:
+    case FOF_QUAD:
+      chans = 4;
+      break;
+    case FOF_AMB1D:
+      chans = 8;
+      break;
+    default:
+      chans = 0;
+      break;
+  }
+
+  return chans;
+}
