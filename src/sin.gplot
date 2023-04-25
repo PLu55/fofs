@@ -1,0 +1,4 @@
+set size 0.95, 0.95
+set term png size 3600, 2400
+set output "/tmp/sin.png"
+plot '/tmp/sin.dat' with lines

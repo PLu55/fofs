@@ -23,11 +23,9 @@
 #include "fofs.h"
 #include "fofs_private.h"
 #include "memory.h"
-
-#define FOFS_TRACE 1
+#include "wavetable.h"
 #include "trace.h"
-
-//SET_TRACE_LEVEL(10)
+#include "options.h"
 
 #ifdef __SSE3__
 #include <pmmintrin.h>
@@ -37,31 +35,18 @@
  * Using sin function instead of wave table is more then 10 times
  * slower on a intel core i7-4790K processor, using a single core
 */
-#define FOF_USE_WAVE_TABLE
 
 #define P1 ( 1 / 1.414213562373095 )
 #define P2 ( P1 / 2. )
 #define P3 0.1464
 
-/*
- * Wavetable of 16K gives an error < 7e-6
- */
-#define K 1024
-#define WAVETABLESIZE (64 * K)
-#define WAVETABLESIZE12 (WAVETABLESIZE >> 1)
-#define WAVETABLESIZE14 (WAVETABLESIZE >> 2)
-#define WAVETABLEMASK (WAVETABLESIZE-1)
-
 #define MAX_BUFFER_SIZE (16 * K)
 
-#define PI  3.14159265358979323846
-#define PI2 6.28318530717958647692
-#define LN2 0.69314718055994530941
+#define PI2 (2.0 * M_PI)
 
 typedef int bool;
 #define true 1
 #define false 0
-
 
 #define CACHE_LINE_SIZE 64
 
@@ -576,7 +561,6 @@ void fof_computeFof(Fof* fof, int chn, uint64_t iBeg, uint64_t iDur, Sample **bu
 
 }
 
-
 static inline void fof_link(Fof* fof,Fof* *fofList)
 {
   fof->next = *fofList;
@@ -684,18 +668,7 @@ FofBank* fof_newBankMem(int sampleRate,
 }
 #endif
 
-void computeWaveTable()
-{
-  if(!gFof_initialized)
-  {
-    TRACE(7,"computeWaveTable");
-    
-    gFof_initialized=1;
-    
-    for (int i=0; i<WAVETABLESIZE; i++)
-      gFof_waveTable[i] = sinf ((float)i*(PI2/WAVETABLESIZE));
-  }
-}
+
 
 FofBank* fof_newBank(int sampleRate, FofMode mode, int allocFofs)
 {
@@ -797,8 +770,8 @@ void fof_add_v(FofBank* bank, double time, float* args)
     beta = beta * sr;
     
 #ifdef FOF_USE_WAVE_TABLE
-    fof->the = WAVETABLESIZE14;
-    fof->dthe = ((double) WAVETABLESIZE12) / beta;
+    fof->the = WAVETABLESIZE_4;
+    fof->dthe = ((double) WAVETABLESIZE_2) / beta;
 #else
     fof->the = 0.0f;
     fof->dthe = M_PI / beta;
@@ -843,7 +816,7 @@ void fof_add_v(FofBank* bank, double time, float* args)
 #endif
 
     if (args[FOF_ARG_gliss] != 0.0)
-      fof->ddphi = exp(LN2 * args[FOF_ARG_gliss] / sr);
+      fof->ddphi = exp(M_LN2 * args[FOF_ARG_gliss] / sr);
     else
       fof->ddphi = 1.0;
   }

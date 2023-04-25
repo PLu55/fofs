@@ -1,13 +1,15 @@
 #ifndef TRACE_H_
 #define TRACE_H_
 
+#include "options.h"
+
 extern int FOFS_g_trace_level;
 
 void fof_set_trace_level(int level);
 
-int FOFS_g_trace_level=0;
+int FOFS_g_trace_level = TRACE_LEVEL;
 
-#ifdef FOFS_TRACE
+#ifdef TRACE_ENABLE
 #include <stdio.h>
 
 #define TRACE(level,what)\

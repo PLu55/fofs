@@ -100,7 +100,6 @@
  *
  */
 
-
 #ifndef __FOFS_H__
 #define __FOFS_H__
 

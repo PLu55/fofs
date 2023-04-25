@@ -1,0 +1,9 @@
+#ifndef __options_h__
+#define __options_h__
+
+#cmakedefine SIN_TABLE_ENABLE
+#cmakedefine TRACE_ENABLE
+
+#define TRACE_LEVEL @TRACE_LEVEL@
+
+#endif
