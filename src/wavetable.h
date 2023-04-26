@@ -1,3 +1,9 @@
+/*
+ * File wavetable.c
+ *
+ * Version: 4.pre-alpha
+ */
+
 #ifndef __WAVETABLE_H__
 #define __WAVETABLE_H__
 
@@ -18,7 +24,7 @@ extern float gFof_waveTable[];
 
 inline float wt_sin(float phi)
 {
-  int iphi = (int)phi & WAVETABLEMASK;
+  int iphi = (int)(phi + 0.5f) & WAVETABLEMASK;
   float r;
   
   switch(iphi >> (WAVETABLEPOT - 2))

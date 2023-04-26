@@ -125,15 +125,15 @@ void test_allocateFof(void)
 
    bank = fof_newBank(sampleRate, mode, 0);
    
-   printf("bank: %p -> %p\n", bank, bank + 1);
+   //printf("bank: %p -> %p\n", bank, bank + 1);
    TEST_ASSERT_NOT_NULL(bank);
    TEST_ASSERT_NULL(bank->chunks);
    fof = allocateFof(bank);
    TEST_ASSERT_NOT_NULL(fof);
    chunk = bank->chunks;
    TEST_ASSERT_NOT_NULL(chunk);
-   printf("chunk: %p -> %p\n", chunk, chunk + 1);
-   printf("chunk->next: %p \n", chunk->next);
+   //printf("chunk: %p -> %p\n", chunk, chunk + 1);
+   //printf("chunk->next: %p \n", chunk->next);
    TEST_ASSERT_NULL(chunk->next);
    
    fof_freeBank(bank);
@@ -202,14 +202,14 @@ void test_adding_fofs(void)
    TEST_ASSERT_NULL(fof->next);
    TEST_ASSERT_EQUAL_INT(1, fof_getCount(bank));
    n = fof->dur;
-   printf("n: %zd\n", n);
+   //printf("n: %zd\n", n);
    m = 0;
    min = INFINITY;
    max = -INFINITY;
    sum = 0.0;
    Sample *buf_c = buf[0];
 
-   printf("buf_c: %p\n", buf_c);
+   //printf("buf_c: %p\n", buf_c);
    while(bank->n < n)
    {
      fof_next(bank, buf_size, buf);
@@ -224,7 +224,11 @@ void test_adding_fofs(void)
      }
    }
    sum = sqrt( sum / (double) n);
-   printf("min: %e max: %e RMS: %e\n", min, max, sum);
+   //printf("min: %e max: %e RMS: %e\n", min, max, sum);
+   TEST_ASSERT_FLOAT_WITHIN(1e-6 , 0.0f, max-min);
+   TEST_ASSERT_FLOAT_WITHIN(0.1f, -1.0f, min);
+   TEST_ASSERT_FLOAT_WITHIN(0.1f, 1.0f, max);
+   TEST_ASSERT_FLOAT_WITHIN(1e-3, 0.184255, sum);
 }
 
 // not needed when using generate_test_runner.rb

@@ -50,10 +50,6 @@ typedef int bool;
 
 #define CACHE_LINE_SIZE 64
 
-#ifdef FOF_USE_WAVE_TABLE
-static float gFof_waveTable[WAVETABLESIZE] __attribute__ ((aligned (CACHE_LINE_SIZE)));
-#endif
-
 /* TODO: buffer must be local to a thread to avoid false sharing */
 static float gFof_buffer[MAX_BUFFER_SIZE] __attribute__ ((aligned (CACHE_LINE_SIZE)));
 
@@ -114,9 +110,8 @@ static inline void fof_compute_Fof(Fof* fof, int n1, int n2, int n3, Sample* buf
     for (i = 0; i < n1; i++)
       {
 	
-#ifdef FOF_USE_WAVE_TABLE
-	*buf++ = a * gFof_waveTable[(int)phi & WAVETABLEMASK] *
-	  (1.0f - gFof_waveTable[(int)the & WAVETABLEMASK]) * 0.5f;
+#ifdef SIN_TABLE_ENABLE
+	*buf++ = a * wt_sin(phi) * (1.0f - wt_sin(the)) * 0.5f;
 #else
 	*buf++ = a * sinf(phi) * (1.0f - cosf(the)) * 0.5f;
 #endif
@@ -135,8 +130,8 @@ static inline void fof_compute_Fof(Fof* fof, int n1, int n2, int n3, Sample* buf
   for (i = 0; i < n2; i++)
     {
 
-#ifdef FOF_USE_WAVE_TABLE
-      *buf++ = a * gFof_waveTable[(int)phi & WAVETABLEMASK];
+#ifdef SIN_TABLE_ENABLE
+      *buf++ = a * wt_sin(phi);
 #else
       *buf++ = a * sin(phi);
 #endif
@@ -151,8 +146,8 @@ static inline void fof_compute_Fof(Fof* fof, int n1, int n2, int n3, Sample* buf
 
     for (i = 0; i < n3; i++)
       {
-#ifdef FOF_USE_WAVE_TABLE
-	*buf++ = a * gFof_waveTable[(int)phi & WAVETABLEMASK];
+#ifdef SIN_TABLE_ENABLE
+	*buf++ = a * wt_sin(phi);
 #else
 	*buf++ = a * sin(phi);
 #endif
@@ -202,9 +197,8 @@ static inline void fof_compute_G_Fof(Fof* fof, int n1, int n2, int n3, Sample *b
 
     for (i = 0; i < n1; i++)
       {
-#ifdef FOF_USE_WAVE_TABLE
-	*buf++ = a * gFof_waveTable[(int)phi & WAVETABLEMASK]
-	  * (1.0f - gFof_waveTable[(int)the  & WAVETABLEMASK]) * 0.5f;
+#ifdef SIN_TABLE_ENABLE
+	*buf++ = a *a * wt_sin(phi) * (1.0f - wt_sin(the)) * 0.5f;
 #else
 	*buf++ += a * sinf(phi) * (1.0f - cosf(the)) * 0.5f;
 #endif
@@ -219,8 +213,8 @@ static inline void fof_compute_G_Fof(Fof* fof, int n1, int n2, int n3, Sample *b
 
   for (i = 0; i < n2; i++)
     {
-#ifdef FOF_USE_WAVE_TABLE
-      *buf++ = a * gFof_waveTable[(int)phi & WAVETABLEMASK];
+#ifdef SIN_TABLE_ENABLE
+      *buf++ = a * wt_sin(phi);
 #else
       *buf++ = a * sin(phi);
 #endif
@@ -237,8 +231,8 @@ static inline void fof_compute_G_Fof(Fof* fof, int n1, int n2, int n3, Sample *b
 
     for (i = 0; i < n3; i++)
       {
-#ifdef FOF_USE_WAVE_TABLE
-	*buf++ = a * gFof_waveTable[(int)phi & WAVETABLEMASK];
+#ifdef SIN_TABLE_ENABLE
+	*buf++ = a *  wt_sin(phi);
 #else
 	*buf++ = a * sin(phi);
 #endif
@@ -547,7 +541,7 @@ void fof_computeFof(Fof* fof, int chn, uint64_t iBeg, uint64_t iDur, Sample **bu
       }
   }
 
-#ifdef FOF_USE_WAVE_TABLE
+#ifdef SIN_TABLE_ENABLE
   while (fof->phi >= WAVETABLESIZE)
     fof->phi -= WAVETABLESIZE;
   while (fof->phi < 0)
@@ -592,84 +586,6 @@ static inline void fof_freeFof(FofBank* bank, Fof* fof)
 }
 #endif
 
-
-
-#if 0
-FofBank* fof_newBank(int sampleRate, FofMode mode)
-{
-  return fof_newBankMem(sampleRate, mode, fof_alloc, fof_free, NULL);
-}
-
-FofBank* fof_newBankMem(int sampleRate, 
-                        FofMode mode,
-                        void* (*alloc)(void*, size_t),
-                        void (*freemem)(void*, void*),
-                        void* user_data)
-{
-  FofBank* fb;
-  int status;
-
-  TRACE(4,"fof_newBank");
-  
-  /*  
-      if (alloc == NULL)
-      alloc = fof_alloc;
-      if (freemem == NULL)
-      freemem = fof_free; 
-  */
-  fb = allocateBank(&status);
-  //fb = (FofBank*) alloc(user_data, sizeof(FofBank));
-  if (fb)
-    {
-      fof_preAllocateFofs(fb, 0);
-
-      fb->n = 0;
-      fb->m = 0;
-      fb->mode = mode;
-      switch(mode)
-	{
-	case FOF_MONO:
-	case FOF_STEREO:
-	case FOF_AMB1:
-	  fb->channels = (int) mode;
-	  break;
-	case FOF_AMB1D:
-	  fb->channels = 8;
-	  break;
-	case FOF_QUAD:
-	  fb->channels = 4;
-	  break;
-	default:
-	  fb->channels = 1;
-	  break;
-	}
-
-      fb->sampleRate = sampleRate;
-
-#ifdef FOF_USE_WAVE_TABLE
-      
-      fb->wtDur = ((double) WAVETABLESIZE) /  fb->sampleRate;
-
-      if(!gFof_initialized)
-      {
-	TRACE(7,"fof_newBank compute waveTable");
-	int i;
-	
-	gFof_initialized=1;
-
-	for (i=0;i<WAVETABLESIZE;i++)
-	  gFof_waveTable[i] = sinf ((float)i*(PI2/WAVETABLESIZE));
-
-      }
-#endif
-
-    }
-  return fb;
-}
-#endif
-
-
-
 FofBank* fof_newBank(int sampleRate, FofMode mode, int allocFofs)
 {
   FofBank* bank;
@@ -699,7 +615,7 @@ FofBank* fof_newBank(int sampleRate, FofMode mode, int allocFofs)
     }
   }
   
-#ifdef FOF_USE_WAVE_TABLE
+#ifdef SIN_TABLE_ENABLE
   computeWaveTable();
 #endif
   
@@ -769,7 +685,7 @@ void fof_add_v(FofBank* bank, double time, float* args)
     fof->start = n;
     beta = beta * sr;
     
-#ifdef FOF_USE_WAVE_TABLE
+#ifdef SIN_TABLE_ENABLE
     fof->the = WAVETABLESIZE_4;
     fof->dthe = ((double) WAVETABLESIZE_2) / beta;
 #else
@@ -807,7 +723,7 @@ void fof_add_v(FofBank* bank, double time, float* args)
 
     phi = args[FOF_ARG_phi];
 
-#ifdef FOF_USE_WAVE_TABLE
+#ifdef SIN_TABLE_ENABLE
     fof->phi = phi - floor(phi) * WAVETABLESIZE;
     fof->dphi = args[FOF_ARG_freq] * bank->wtDur;
 #else

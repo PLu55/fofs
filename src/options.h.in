@@ -1,3 +1,9 @@
+/*
+ * File options.h.in
+ *
+ * Version: 4.pre-alpha
+ */
+
 #ifndef __options_h__
 #define __options_h__
 

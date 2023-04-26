@@ -1,7 +1,7 @@
 /*
- * File foftest.c
+ * File fofstest.c
  *
- * Version: 3.3.0
+ * Version: 4.pre-alpha
  */
 
 #include <stdio.h>
@@ -111,7 +111,8 @@ int main(int argc, char** args)
   while ( bp - buf + BUF_SIZE < N )
     {
       printf("   pos: %d\n", bp - buf + BUF_SIZE);
-      fof_nextI(bank, BUF_SIZE, bp);
+      //fof_nextI(bank, BUF_SIZE, bp);
+      fof_next(bank, BUF_SIZE, &bp);
       printf("B2\n");
       bp += BUF_SIZE;
     }
