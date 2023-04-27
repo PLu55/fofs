@@ -8,9 +8,7 @@
 #define __WAVETABLE_H__
 
 /*
- * The actual size of the table is one forth of the given size as
- * only the first qudrant is needed in the table.
- * Wavetable of 16K gives an error < 7e-6
+ * Wavetable of 16K gives a SNR of 71.4 dB
  */
 #define K 1024
 #define WAVETABLEPOT  14                       /* 2^14 = 16K */
@@ -24,25 +22,7 @@ extern float gFof_waveTable[];
 
 inline float wt_sin(float phi)
 {
-  int iphi = (int)(phi + 0.5f) & WAVETABLEMASK;
-  float r;
-  
-  switch(iphi >> (WAVETABLEPOT - 2))
-  {
-    case 0:
-      r = gFof_waveTable[iphi];
-      break;
-    case 1:
-      r = gFof_waveTable[WAVETABLESIZE_2 - iphi - 1];
-      break;
-    case 2:
-      r = -gFof_waveTable[iphi - WAVETABLESIZE_2];
-      break;
-    case 3:
-      r = -gFof_waveTable[WAVETABLESIZE - iphi - 1];
-      break;
-  }
-  return r;
+  return gFof_waveTable[(int)(phi + 0.5f) & WAVETABLEMASK];
 }
 
 #endif

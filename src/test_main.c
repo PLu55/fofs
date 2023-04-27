@@ -7,14 +7,15 @@
 #define MAX_BUFFER_SIZE 1024
 #define MAX_N_CHANS 8
 
-Sample** allocate_buffer(int size, int chans)
+Sample** allocate_buffer(int* status, int size, int chans)
 {
   Sample **buf;
   void *mem;
-  int status;
   
   size = size * chans * sizeof(Sample) + sizeof(Sample*) * chans;
-  status = posix_memalign((void**) &mem, FOF_CHUNK_ALIGNMENT, size);
+  *status = posix_memalign((void**) &mem, CACHE_LINE_SIZE, size);
+  if (*status != 0)
+    return NULL;
 			   
   buf = (Sample**) mem;
   mem = (Sample**) mem + chans; 
@@ -44,7 +45,7 @@ void test_fof_chunk(void)
   Fof* fof;
   Fof* fof2;
   
-  bank = fof_newBank(sampleRate, mode, 0);
+  bank = fof_newBank(sampleRate, mode, 0, MAX_BUFFER_SIZE);
 
   status = allocateFofChunk(bank, &chunk);
   TEST_ASSERT_EQUAL_INT(0, status);
@@ -84,7 +85,7 @@ void test_fof_bank(void)
   FofMode mode = FOF_MONO;
   int nChans = fof_ModeToChannels(mode);
   
-  bank = fof_newBank(sampleRate, mode, 0);
+  bank = fof_newBank(sampleRate, mode, 0, MAX_BUFFER_SIZE);
   TEST_ASSERT_NOT_NULL(bank);
   TEST_ASSERT_NULL(bank->chunks);
   TEST_ASSERT_EQUAL_INT(0, bank->n);
@@ -103,7 +104,7 @@ void test_preallocation(void)
    int status;
    Chunk* chunk;
 
-   bank = fof_newBank(sampleRate, mode, 0);
+   bank = fof_newBank(sampleRate, mode, 0, MAX_BUFFER_SIZE);
    status = fof_preAllocateFofs(bank, FOF_CHUNK_SIZE * 2);
    TEST_ASSERT_EQUAL_INT(0, status);
    
@@ -123,7 +124,7 @@ void test_allocateFof(void)
    Fof* fof;
    int i;
 
-   bank = fof_newBank(sampleRate, mode, 0);
+   bank = fof_newBank(sampleRate, mode, 0, MAX_BUFFER_SIZE);
    
    //printf("bank: %p -> %p\n", bank, bank + 1);
    TEST_ASSERT_NOT_NULL(bank);
@@ -138,7 +139,7 @@ void test_allocateFof(void)
    
    fof_freeBank(bank);
    
-   bank = fof_newBank(sampleRate, mode, 1);
+   bank = fof_newBank(sampleRate, mode, 1, MAX_BUFFER_SIZE);
 
    TEST_ASSERT_NOT_NULL(bank);
    fof = allocateFof(bank);
@@ -159,25 +160,23 @@ void test_allocateFof(void)
    fof_freeBank(bank);
 }
 
-void test_adding_fofs(void)
+void test_compute_fofs(void)
 {
    FofBank* bank;
    int sampleRate = 48000;
    FofMode mode = FOF_MONO;
    int status;
    float args[FOF_NUMARGS];
-   Sample *buf_data;
    Sample **buf;
    uint32_t buf_size = MAX_BUFFER_SIZE;
    Fof* fof;
-   uint64_t m;
    uint64_t n;
    Sample min, max;
    double sum;
 
    fof_set_trace_level(10);
    
-   buf = allocate_buffer(MAX_BUFFER_SIZE, MAX_N_CHANS);
+   buf = allocate_buffer(&status, MAX_BUFFER_SIZE, MAX_N_CHANS);
    
    TEST_ASSERT_EQUAL_INT(0, status);
 
@@ -193,7 +192,7 @@ void test_adding_fofs(void)
    args[FOF_ARG_pan2] = 0.0f;
    args[FOF_ARG_pan3] = 0.0f;
    
-   bank = fof_newBank(sampleRate, mode, 1);
+   bank = fof_newBank(sampleRate, mode, 1, MAX_BUFFER_SIZE);
    TEST_ASSERT_NULL(bank->chunks->fofs);
    
    fof_add_v(bank, 0.0, args);
@@ -202,8 +201,6 @@ void test_adding_fofs(void)
    TEST_ASSERT_NULL(fof->next);
    TEST_ASSERT_EQUAL_INT(1, fof_getCount(bank));
    n = fof->dur;
-   //printf("n: %zd\n", n);
-   m = 0;
    min = INFINITY;
    max = -INFINITY;
    sum = 0.0;
@@ -224,11 +221,11 @@ void test_adding_fofs(void)
      }
    }
    sum = sqrt( sum / (double) n);
-   //printf("min: %e max: %e RMS: %e\n", min, max, sum);
-   TEST_ASSERT_FLOAT_WITHIN(1e-6 , 0.0f, max-min);
+   printf("min: %e max: %e RMS: %e\n", min, max, sum);
+   TEST_ASSERT_FLOAT_WITHIN(1e-6 , 0.0f, max+min);
    TEST_ASSERT_FLOAT_WITHIN(0.1f, -1.0f, min);
    TEST_ASSERT_FLOAT_WITHIN(0.1f, 1.0f, max);
-   TEST_ASSERT_FLOAT_WITHIN(1e-3, 0.184255, sum);
+   TEST_ASSERT_FLOAT_WITHIN(1e-3, 0.23588, sum);
 }
 
 // not needed when using generate_test_runner.rb
@@ -239,6 +236,6 @@ int main(void)
     RUN_TEST(test_fof_chunk);
     RUN_TEST(test_preallocation);
     RUN_TEST(test_allocateFof);
-    RUN_TEST(test_adding_fofs);
+    RUN_TEST(test_compute_fofs);
     return UNITY_END();
 }

@@ -14,7 +14,7 @@
 
 #include "memory.h"
 
-#define BUF_SIZE 4096
+#define BUF_SIZE 256
 #define MONO 1
 #define STEREO 2
 
@@ -34,9 +34,8 @@ void gp_dump_arr_f(const char* file, int N, float* x)
 int main(int argc, char** argv)
 {
   float *b;
-  float a[FOF_NUMARGS],a2[FOF_NUMARGS];
-  double t;
-  int i = 0, n, chn = MONO;
+  float a[FOF_NUMARGS];
+  int i = 0, chn = MONO;
   int n_fofs = 10000;
   int buf_size = BUF_SIZE;
   int sample_rate = 48000;
@@ -101,7 +100,7 @@ int main(int argc, char** argv)
     exit(1);
   }
 
-  bank = fof_newBank(sample_rate, mode, 0);
+  bank = fof_newBank(sample_rate, mode, 0, BUF_SIZE);
 
   if (bank == NULL)
   {
@@ -176,9 +175,7 @@ int main(int argc, char** argv)
   float T=1.0f;
   while (i + buf_size < T * sample_rate)
     {
-      char fn[255];
       fof_next(bank, buf_size, &b);
-      n = 1;
       i += buf_size;
       //	  printf("time compute: %9.6e\n", timer_elapsed(timer));
 

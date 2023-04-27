@@ -4,6 +4,8 @@
 #include <stdlib.h>
 #include <stdint.h>
 
+#define CACHE_LINE_SIZE 64          /* memory alignment */
+
 typedef enum
   {
    FOF_Type_M = 1,                  /* mono */
@@ -34,20 +36,16 @@ struct Chunk_S
 {
   Chunk* next;
   Fof* freeFofs;   
-  Fof* fofs;                     /* next fof in list of free fofs */
-  void* pad[5];
+  Fof* fofs;                        /* next fof in list of free fofs */
+  void* pad[5];                     /* keeps the following fofs aligned */
 };
 
-/* Keep size aligned with cacheline (multiple of 64byte) */
 struct Fof_S
 {
   Fof* next;                        /* link to the next fofs in the list */
   FofType type;                     /* type of fof */
   FofState state;                   /* current state of the fof */
   uint64_t start;	            /* start sample */
-  //uint64_t end;		            /* last sample */
-  //uint64_t endP1;	            /* last sample in phase one (attac) */
-  //uint64_t endP2;	            /* last sample in phase two (decay) */
   /* total duration should be  durP1 + durP2 + cutDur */
   uint32_t dur;		            /* total duration in samples */
   uint32_t durP1;	            /* duration of the attac phase in samples*/
@@ -59,12 +57,11 @@ struct Fof_S
   float abl;                        /* amp left back */
   float abr;                        /* amp right back */
   float ad;                         /* distance related amplitude of direct sound */
-  float phi, dphi, ddphi;
-  float the, dthe;
-  float p, dp;
-  float cut;
-  Chunk* chunk;                        /* owning memory chunk */
-  void* pad[1];
+  float phi, dphi, ddphi;           /* phase and first and second order delats */ 
+  float the, dthe;                  /* phase of the attack envelop */
+  float cut;                        /* cut off rate */ 
+  Chunk* chunk;                     /* owning memory chunk */
+  void* pad[2];                     /* keep size aligned to cache line */
 };
 
 struct FofBank_S
@@ -76,7 +73,8 @@ struct FofBank_S
   int channels;                     /* number of channels */
   uint64_t n;                       /* index of first sample in next buffer */
   uint m;                           /* number of live fofs */
-  void* pad[2];
+  Sample* buffer;                   /* buffer to hold the output of a single fof */
+  void* pad[1];                     /* keep size aligned to cache line */
 };
 
 #endif

@@ -74,7 +74,7 @@ int main(int argc, char** args)
   printf("sizeof(ChunkSize): %ld sizeof(FofBank): %ld sizeof(Fof): %ld\n",
 	 sizeof(Chunk), sizeof(FofBank), sizeof(Fof));
  
-  status = posix_memalign((void**) &buf, FOF_CHUNK_ALIGNMENT,  N * nchan * sizeof(float));
+  status = posix_memalign((void**) &buf, CACHE_LINE_SIZE,  N * nchan * sizeof(float));
 
   if( status != 0)
   {
@@ -82,8 +82,7 @@ int main(int argc, char** args)
   }
   
   bp = buf;
-  bank = fof_newBank(SAMPLE_RATE, FOF_MONO, 0);
-  printf("A\n");
+  bank = fof_newBank(SAMPLE_RATE, FOF_MONO, 0, BUF_SIZE);
   a[FOF_ARG_ampl] = 1.0f;  
   a[FOF_ARG_freq] = 100.0f;
   a[FOF_ARG_gliss] = 0.0f;
@@ -97,8 +96,8 @@ int main(int argc, char** args)
   a[FOF_ARG_pan3] = 0.0f;
 
   fof_add_v(bank, 0.0, a);
-  printf("B\n");
-  printf("   bp: %p\n", bp);
+
+  printf("  bp: %p\n", bp);
 
   assert(bank->chunks != NULL);
   assert(bank->chunks->freeFofs != NULL);
@@ -110,13 +109,13 @@ int main(int argc, char** args)
   
   while ( bp - buf + BUF_SIZE < N )
     {
-      printf("   pos: %d\n", bp - buf + BUF_SIZE);
+      //printf("   pos: %d\n", bp - buf + BUF_SIZE);
       //fof_nextI(bank, BUF_SIZE, bp);
       fof_next(bank, BUF_SIZE, &bp);
-      printf("B2\n");
+      //printf("B2\n");
       bp += BUF_SIZE;
     }
-  printf("C\n");
+  //printf("C\n");
   r = rms(N, buf);
   mi = min(N, buf);
   ma = max(N, buf);
@@ -124,7 +123,6 @@ int main(int argc, char** args)
   printf("rms: %f %f %f\n", r, mi, ma);
   
   fof_freeBank(bank);
-
 
   free(buf);
   

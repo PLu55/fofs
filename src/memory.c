@@ -1,5 +1,6 @@
 #include <stdio.h>
 #include "fofs.h"
+#include "fofs_private.h"
 #include "memory.h"
 
 /* list of free fofs are local to a chunk */
@@ -10,9 +11,9 @@ int allocateFofChunk(FofBank* bank, Chunk** chunk)
   Fof* fof;
   int status;
   
-  status = posix_memalign((void**) &_chunk, FOF_CHUNK_ALIGNMENT,
-			  sizeof(Fof) * FOF_CHUNK_SIZE +
-			  sizeof(Chunk));
+  status = posix_memalign((void**) &_chunk, CACHE_LINE_SIZE, sizeof(Chunk) +
+			  sizeof(Fof) * FOF_CHUNK_SIZE);
+
   if( status != 0)
   {
     *chunk = NULL;
@@ -104,14 +105,15 @@ int fof_preAllocateFofs(FofBank* bank, int n)
   return 0;
 }
 
-FofBank* allocateBank(int* status)
+FofBank* allocateBank(int* status, int bufSize)
 {
   FofBank* bank;
   
-  *status = posix_memalign((void**) &bank, FOF_CHUNK_ALIGNMENT,
-			  sizeof(FofBank));
+  *status = posix_memalign((void**) &bank, CACHE_LINE_SIZE,
+			   sizeof(FofBank) + bufSize * sizeof(Sample));
   if (*status != 0)
     return NULL;
+  bank->buffer = (Sample*)((char*) bank + sizeof(FofBank));
   return bank;
 }
 

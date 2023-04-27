@@ -34,17 +34,15 @@ void gplot_dump_arr_f(const char* file, int N, int M, float* x)
 int main(int argc, char** args)
 {
   float a[FOF_NUMARGS];
-  int i = 0;
   int nchan = 1;
   FofBank* bank;
-  float T = 1.0f;
   float *buf, *bp;;
   float dur = 5.0f;
   int N = dur * SAMPLE_RATE;
 
   buf = (float*) malloc( N * nchan * sizeof(float));
   bp = buf;
-  bank = fof_newBank(SAMPLE_RATE, FOF_MONO, 1);
+  bank = fof_newBank(SAMPLE_RATE, FOF_MONO, 1, BUF_SIZE);
   a[FOF_ARG_ampl] = 1.0f;  
   a[FOF_ARG_freq] = 100.0f;
   a[FOF_ARG_gliss] = 1.9f;

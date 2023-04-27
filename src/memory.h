@@ -3,12 +3,11 @@
 
 #include "fofs_private.h"
 
-#define FOF_CHUNK_SIZE 256
-#define FOF_CHUNK_ALIGNMENT 64
+#define FOF_CHUNK_SIZE 256    /* number of fofs per chunk */
 
 int allocateFofChunk(FofBank* bank, Chunk** chunk);
 Fof* allocateFof(FofBank* bank);
-FofBank* allocateBank(int* status);
+FofBank* allocateBank(int* status, int bufSize);
 void freeFof(FofBank* bank, Fof* fof);
 
 #endif

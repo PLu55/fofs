@@ -147,19 +147,7 @@ enum {
 extern int fof_preAllocateFofs(FofBank* bank, int n);
   /* Preallocate the number of chunk that can contain n fofs */
 
-extern FofBank* fof_newBank(int sampleRate, FofMode mode, int allocFofs);
-
-  #if 0
-extern FofBank* fof_newBank(int sampleRate, FofMode mode);
-  /* Allocates a new fof bank. It must be called before any fof can be added */
-
-extern FofBank* fof_newBankMem(int sampleRate, 
-                               FofMode mode, 
-                               void* (*alloc)(void*, size_t), 
-                               void (*freemem)(void*, void*), 
-                               void* user_data);
-  /* Allocates a new fof bank with given memory management. It must be called before any fof can be added */
-#endif
+extern FofBank* fof_newBank(int sampleRate, FofMode mode, int allocFofs, int bufSize);
   
 extern void fof_freeBank(FofBank* bank);
   /* Free the resources allocated by fof_newBank */
