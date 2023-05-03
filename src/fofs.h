@@ -13,6 +13,10 @@
  *
  * History:
  *
+ *   2023.05.01 PLu V4.pre-alpha
+ *   Change the representation of time from double to uint64_t in order to increase 
+ *   accuracy. A new type is defined FofTime.
+ *
  *   2023.04.22 PLu V4.pre-alpha
  *   Implemented counting of live fofs, new API entry fof_getCount.
  *
@@ -105,6 +109,7 @@
 
 #include <stddef.h>
 #include <stdint.h>
+#include <math.h>
 
 #ifdef __cplusplus
 extern "C"
@@ -112,6 +117,8 @@ extern "C"
 #endif
 
 typedef float Sample;
+
+typedef uint64_t FofTime;
 
 typedef struct FofBank_S FofBank;
 
@@ -141,9 +148,12 @@ enum {
 enum {
   FOF_STATUS_SUCCESS = 0,
   FOF_STATUS_FALIURE = -1,
-  FOF_ERR_MEM = 1
+  FOF_STATUS_ERR_MEM = 1,
+  FOF_STATUS_LATE = 2        /* FOF is to late, no added */
 };
 
+extern char* fof_version(void);
+  
 extern int fof_preAllocateFofs(FofBank* bank, int n);
   /* Preallocate the number of chunk that can contain n fofs */
 
@@ -152,15 +162,16 @@ extern FofBank* fof_newBank(int sampleRate, FofMode mode, int allocFofs, int buf
 extern void fof_freeBank(FofBank* bank);
   /* Free the resources allocated by fof_newBank */
 
-extern void fof_add_v(FofBank* bank, double time, float* args);
+extern int fof_add_v(FofBank* bank, FofTime time, float* args);
 
-extern void fof_add(FofBank* bank,
-                    double time, float ampl, float freq, float gliss, float phi,
-                    float beta, float alpha, float amin, float cutoff, float pan1, float pan2, float pan3 );
+extern int fof_add(FofBank* bank,
+                    FofTime time, float ampl, float freq, float gliss, float phi,
+                    float beta, float alpha, float amin, float cutoff,
+		    float pan1, float pan2, float pan3 );
   /*
    *  Adds one fof to the queue of active fofs.
    *  The parameters are:
-   *		time: start time of the fof generator [s].
+   *		time: start time of the fof generator in microseconds.
    *		ampl: peek ampitude where 1.0 is maximum.
    *		freq: center frequency [Hz].
    *		gliss: glissando [oct/s].
@@ -193,11 +204,11 @@ extern int fof_next(FofBank* bank, int n, Sample **buf);
      *       one for each channel.
      */
 
-extern int fof_getCount(FofBank* bank);
-  /* Returns the number of currently active fof.
+  extern void fof_getCount(FofBank* bank, uint32_t* m, uint32_t* k);
+  /* Returns the number of currently live (m) and active (k) fof.
    */
   
-extern double fof_time(FofBank* bank);
+extern FofTime fof_time(FofBank* bank);
   /* Returns the time of the next buffer to be computed.  */
 
 extern uint64_t fof_timeI(FofBank* bank);
@@ -208,6 +219,26 @@ extern void fof_set_trace_level(int level);
 extern int fof_ModeToChannels(FofMode mode);
   /* Returns the number of channels that the given mode implies. */
 
+  
+static inline double fof_alpha_to_t60(double alpha)
+{
+  return log(1e-6) / -alpha;
+}
+
+static inline double fof_t60_to_alpha(double t60)
+{
+  return log(1e-6) / -t60;
+}
+
+static inline double fof_alpha_to_bw(double alpha)
+{
+  return alpha * M_PI;
+}
+
+static inline double fof_bw_to_alpha(double bw)
+{
+  return bw / M_PI;
+}
 
 #ifdef __cplusplus
 }

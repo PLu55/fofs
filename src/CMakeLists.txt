@@ -5,10 +5,9 @@ cmake_minimum_required (VERSION 3.24)
 project (Fofs VERSION 4.0.1)
 
 set(CMAKE_C_FLAGS "-g -Wall -O3 -mfpmath=sse -msse3")
-set(TRACE_LEVEL "0")
+set(TRACE_LEVEL "0" CACHE STRING "Default Trace Level")
 
 option(TRACE_ENABLE "Enable Trace" OFF)
-option(TRACE_LEVEL "Default Trace Level" "0")
 option(SIN_TABLE_ENABLE "Implements the sin funtion using a table" ON)
 
 configure_file(options.h.in options.h)

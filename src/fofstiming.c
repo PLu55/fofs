@@ -14,9 +14,10 @@
 
 #include "memory.h"
 
-#define BUF_SIZE 256
+#define BUF_SIZE 128
 #define MONO 1
 #define STEREO 2
+#define T 1.0
 
 void gp_dump_arr_f(const char* file, int N, float* x)
 {
@@ -42,6 +43,7 @@ int main(int argc, char** argv)
   int mode = FOF_MONO;
   int pre_allocation = 0;
   int status;
+  float dur = T;
   FofBank* bank;
   timer_data_t* timer;
   int c;
@@ -90,7 +92,7 @@ int main(int argc, char** argv)
       break;
   }
   
-  printf("buf_size: %d chn: %d\n", buf_size, chn);
+  printf("duration T: %3.1fs buf_size: %d mode: %d channels: %d\n", dur, buf_size, mode, chn);
   //b = (float*) malloc( buf_size * chn * sizeof(Sample));
   status = posix_memalign((void**) &b, 64, buf_size * chn * sizeof(Sample));
   
@@ -165,15 +167,15 @@ int main(int argc, char** argv)
   timer_start(timer);
 
   for(i=0; i<n_fofs; ++i)
-    fof_add_v(bank, 0.0, a);
+    fof_add_v(bank, 0, a);
 
   printf("time to create %d fofs: %9.6e [per fof]\n", n_fofs,
 	 timer_elapsed(timer)/n_fofs);
   timer_start(timer);
 
   i=0;
-  float T=1.0f;
-  while (i + buf_size < T * sample_rate)
+  
+  while (i + buf_size < dur * sample_rate)
     {
       fof_next(bank, buf_size, &b);
       i += buf_size;
@@ -181,7 +183,7 @@ int main(int argc, char** argv)
 
     }
   printf("time compute: %9.6e [per sample]\n",
-	 timer_elapsed(timer)/(T * sample_rate * n_fofs));
+	 timer_elapsed(timer)/(dur * sample_rate * n_fofs));
   timer_free(timer);
 
   fof_freeBank(bank);

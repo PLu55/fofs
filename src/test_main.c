@@ -34,6 +34,13 @@ void tearDown(void)
 {
 }
 
+void test_fof_alignment(void)
+{
+  TEST_ASSERT_EQUAL_INT(0, sizeof(Chunk) % CACHE_LINE_SIZE);
+  TEST_ASSERT_EQUAL_INT(0, sizeof(Fof) % CACHE_LINE_SIZE);
+  TEST_ASSERT_EQUAL_INT(0, sizeof(FofBank) % CACHE_LINE_SIZE);
+}
+
 void test_fof_chunk(void)
 {
   FofBank* bank;
@@ -173,9 +180,9 @@ void test_compute_fofs(void)
    uint64_t n;
    Sample min, max;
    double sum;
+   uint m;
+   uint k;
 
-   fof_set_trace_level(10);
-   
    buf = allocate_buffer(&status, MAX_BUFFER_SIZE, MAX_N_CHANS);
    
    TEST_ASSERT_EQUAL_INT(0, status);
@@ -199,7 +206,8 @@ void test_compute_fofs(void)
    TEST_ASSERT_NOT_NULL(bank->chunks->fofs);
    fof = bank->chunks->fofs;
    TEST_ASSERT_NULL(fof->next);
-   TEST_ASSERT_EQUAL_INT(1, fof_getCount(bank));
+   fof_getCount(bank, &m, &k);
+   TEST_ASSERT_EQUAL_INT(1, m);
    n = fof->dur;
    min = INFINITY;
    max = -INFINITY;
@@ -232,6 +240,7 @@ void test_compute_fofs(void)
 int main(void)
 {
     UNITY_BEGIN();
+    RUN_TEST(test_fof_alignment);
     RUN_TEST(test_fof_bank);
     RUN_TEST(test_fof_chunk);
     RUN_TEST(test_preallocation);

@@ -67,12 +67,13 @@ struct Fof_S
 struct FofBank_S
 {
   Chunk* chunks;                    /* list of allocated fof chunks */
-  double sampleRate;                /* sample rate [Hz] */
+  uint64_t sampleRate;              /* sample rate [Hz] */
   double wtDur;                     /* duration of wavetab */
   FofMode mode;                     /* mode of the fof generators in this bank */  
   int channels;                     /* number of channels */
   uint64_t n;                       /* index of first sample in next buffer */
-  uint m;                           /* number of live fofs */
+  uint32_t m;                       /* number of live fofs */
+  uint32_t k;                       /* number of active fofs */
   Sample* buffer;                   /* buffer to hold the output of a single fof */
   void* pad[1];                     /* keep size aligned to cache line */
 };
