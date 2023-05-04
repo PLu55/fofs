@@ -3,11 +3,9 @@
 
 #include "options.h"
 
-extern int FOFS_g_trace_level;
-
 void fof_set_trace_level(int level);
 
-int FOFS_g_trace_level = TRACE_LEVEL;
+extern int FOFS_g_trace_level;
 
 #ifdef TRACE_ENABLE
 #include <stdio.h>

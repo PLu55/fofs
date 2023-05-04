@@ -14,7 +14,7 @@
 
 #include "memory.h"
 
-#define BUF_SIZE 128
+#define BUF_SIZE 256
 #define MONO 1
 #define STEREO 2
 #define T 1.0
@@ -48,11 +48,12 @@ int main(int argc, char** argv)
   timer_data_t* timer;
   int c;
 
-  while ((c = getopt (argc, argv, "h")) != -1)
+  while ((c = getopt (argc, argv, "hbnmp")) != -1)
     switch (c)
     {
       case 'h':
-	printf("help!!!\n");
+	printf("fofstiming [bnmp]\n  b <buf size>\n  n <num of fofs>\n");
+	printf("  m <mode>\n  p <preallocation>\n");
 	exit(0);
         break;
       case 'b':

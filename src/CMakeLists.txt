@@ -7,13 +7,22 @@ project (Fofs VERSION 4.0.1)
 set(CMAKE_C_FLAGS "-g -Wall -O3 -mfpmath=sse -msse3")
 set(TRACE_LEVEL "0" CACHE STRING "Default Trace Level")
 
+
 option(TRACE_ENABLE "Enable Trace" OFF)
 option(SIN_TABLE_ENABLE "Implements the sin funtion using a table" ON)
 
 configure_file(options.h.in options.h)
 
 add_library(fofs SHARED)
-target_sources(fofs PRIVATE fofs.c memory.c wavetable.c fofs_private.h memory.h PUBLIC fofs.h)
+target_sources(fofs PRIVATE
+  fofs.c
+  memory.c
+  wavetable.c
+  trace.c
+  fofs_private.h
+  memory.h
+  trace.h
+  PUBLIC fofs.h)
 target_include_directories(fofs PRIVATE "${CMAKE_CURRENT_BINARY_DIR}")
 
 add_executable(fofstest)

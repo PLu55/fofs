@@ -82,6 +82,7 @@ void test_fof_chunk(void)
   }
   TEST_ASSERT_EQUAL(FOF_CHUNK_SIZE, i);
   TEST_ASSERT_NULL(fof);
+  
   fof_freeBank(bank);
 }
 
@@ -100,6 +101,7 @@ void test_fof_bank(void)
   TEST_ASSERT_EQUAL_INT(mode, bank->mode);
   TEST_ASSERT_EQUAL_INT(nChans, bank->channels);
   TEST_ASSERT_EQUAL_INT(sampleRate, bank->sampleRate);
+  
   fof_freeBank(bank);
 }
 
@@ -119,6 +121,7 @@ void test_preallocation(void)
    TEST_ASSERT_NOT_NULL(chunk);
    TEST_ASSERT_NOT_NULL(chunk->next);
    TEST_ASSERT_NULL(chunk->next->next);
+   
    fof_freeBank(bank);
 }
 
@@ -234,6 +237,8 @@ void test_compute_fofs(void)
    TEST_ASSERT_FLOAT_WITHIN(0.1f, -1.0f, min);
    TEST_ASSERT_FLOAT_WITHIN(0.1f, 1.0f, max);
    TEST_ASSERT_FLOAT_WITHIN(1e-3, 0.23588, sum);
+   free(buf);
+   fof_freeBank(bank);
 }
 
 // not needed when using generate_test_runner.rb

@@ -2,6 +2,8 @@
 #include "fofs.h"
 #include "fofs_private.h"
 #include "memory.h"
+#include "trace.h"
+#include "options.h"
 
 /* list of free fofs are local to a chunk */
 
@@ -10,7 +12,9 @@ int allocateFofChunk(FofBank* bank, Chunk** chunk)
   Chunk* _chunk;
   Fof* fof;
   int status;
-  
+
+  TRACE(5, "allocateFofChunk");
+    
   status = posix_memalign((void**) &_chunk, CACHE_LINE_SIZE, sizeof(Chunk) +
 			  sizeof(Fof) * FOF_CHUNK_SIZE);
 
@@ -45,12 +49,14 @@ Fof* allocateFof(FofBank* bank)
   Chunk* chunk = bank->chunks;
   Fof* fof = NULL;
   int status;
-  //printf("allocateFof\n");
+
+  TRACE(5, "allocateFof");
+
   while(fof == NULL)
   {
     if (chunk == NULL)
     {
-      //printf("   allocateFofChunk\n");
+      TRACE(6, "   allocateFofChunk");
       status = allocateFofChunk(bank, &chunk);
       if (status != 0)
 	return NULL;
@@ -60,18 +66,19 @@ Fof* allocateFof(FofBank* bank)
     }	
     else if (chunk->freeFofs != NULL)
     {
-      //printf("   get free fof\n");
+      TRACE(6, "   get free fof");
       fof = chunk->freeFofs;
       chunk->freeFofs = fof->next;
       fof->next = NULL;
     }
     else
     {
-      //printf("   next chunk\n");
+      TRACE(6, "   next chunk");
       chunk = chunk->next;
     }
   }
   bank->m++;
+  TRACE(5, "allocateFof <---");
   return fof;
 }
 
@@ -83,6 +90,8 @@ inline void linkFof(FofBank* bank, Fof* fof)
  
 void freeFof(FofBank* bank, Fof* fof)
 {
+  TRACE(5, "freeFof");
+
   fof->next = fof->chunk->freeFofs;
   fof->chunk->freeFofs = fof;
 }
@@ -90,7 +99,9 @@ void freeFof(FofBank* bank, Fof* fof)
 int fof_preAllocateFofs(FofBank* bank, int n)
 {
   int status;
-  
+
+  TRACE_1(5, "preAllocateFofs: %d", n);
+
   if (n & (FOF_CHUNK_SIZE - 1))
     n = + FOF_CHUNK_SIZE;
   n = n / FOF_CHUNK_SIZE;
@@ -108,7 +119,9 @@ int fof_preAllocateFofs(FofBank* bank, int n)
 FofBank* allocateBank(int* status, int bufSize)
 {
   FofBank* bank;
-  
+
+  TRACE_1(5, "allocateBank bufSize: %d", bufSize);
+
   *status = posix_memalign((void**) &bank, CACHE_LINE_SIZE,
 			   sizeof(FofBank) + bufSize * sizeof(Sample));
   if (*status != 0)
@@ -126,6 +139,7 @@ void fof_freeBank(FofBank* bank)
 {
   Chunk* chunk = bank->chunks;
   Chunk* next;
+  TRACE(5, "fof_freeBank");
 
   while (chunk != NULL)
   {
@@ -133,6 +147,7 @@ void fof_freeBank(FofBank* bank)
     freeChunk(chunk);
     chunk = next;
   }
+  free(bank);
 }
 
 int fof_ModeToChannels(FofMode mode)
