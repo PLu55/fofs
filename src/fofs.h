@@ -13,6 +13,9 @@
  *
  * History:
  *
+ *   2023.05.13 PLu V4.pre-alpha
+ *   Added fof_print and used it in fof_add_v.
+ *
  *   2023.05.01 PLu V4.pre-alpha
  *   Change the representation of time from double to uint64_t in order to increase 
  *   accuracy. A new type is defined FofTime.

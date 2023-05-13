@@ -60,3 +60,7 @@ fofsplot
 build/
 
 old/
+
+src/CMakeCache.txt
+
+src/CMakeFiles/

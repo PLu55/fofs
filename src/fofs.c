@@ -52,6 +52,18 @@ typedef int bool;
 #define true 1
 #define false 0
 
+static char* fof_arg_name[] = { "ampl", "freq","gliss", "phi", "beta",
+  "alpha", "amin", "cutoff", "pan1", "pan2", "pan3" };
+
+static void fof_print(FofTime time_us, float* argv)
+{
+  printf("fof:\n");
+  printf("     time: %8ld\n", time_us);
+  for (int i = 0; i < FOF_NUMARGS; i++)
+    printf("   %6s: %8.4f\n", fof_arg_name[i], argv[i]);
+  printf("\n");
+}
+
 static float fof_amax(float alpha, float beta)
 {
   float x = alpha * beta;
@@ -608,16 +620,18 @@ int fof_add_v(FofBank* bank, FofTime time, float* args)
   int64_t n;
   
   TRACE(1, "fof_add_v");
-
-  TRACE_4(9, "  ampl: %5.3f\n  freq: %7.1f\n  gliss: %5.2f\n  phi: %f",
-	  args[0],  args[1], args[2], args[3]);
-  TRACE_4(9, "  beta: %f\n  alpha: %f\n  amin: %f\n  cutoff: %f",
-	  args[4], args[5], args[6], args[7]);
-  TRACE_3(9, "  pan1: %f\n  pan2: %f\n  pan3: %f\n",
-	  args[8], args[9], args[10]);
+  
+#ifdef TRACE_ENABLE
+  if(9 <= FOFS_g_trace_level)
+    fof_print(time, args);
+#endif
   
   n  = (time * bank->sampleRate) / 1000000;
-  if (n < bank->n) return FOF_STATUS_LATE; // should have started in the past, ignore it.
+  if (n < bank->n)
+  {
+    TRACE(8, "fof late, ignored!\n");
+    return FOF_STATUS_LATE; // should have started in the past, ignore it.
+  }
 
   sr = (double) bank->sampleRate;
   fof = allocateFof(bank);
