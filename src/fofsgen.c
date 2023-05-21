@@ -17,11 +17,17 @@ static struct argp_option options[] = {
   {"trace_level", 't', "trace",       0, "sets the trace level, default is 0" },
   {"mode",        'm', "mode",        0,
    "Fof mode: 1: mono, 2: stereo 3: quad: 4: ambiO1 5: ambi01D, default is 1" },
-  {"sample_rate", 'r', "sample_rate", 0, "sample rate, default is 48000Hz" },
+  {"sample_rate", 's', "sample_rate", 0, "sample rate, default is 48000Hz" },
   {"duration",    'd', "duration",    0, "duration in seconds,default is 1s" },
-  {"buffer_size", 'b', "buf_size",    0, "buffer size, default is 256" },
+  {"buffer_size", 'n', "buf_size",    0, "buffer size, default is 256" },
   {"level",       'l', "level",       0, "level dB, default is -40dB" },
   {"frequency",   'f', "frequency",   0, "frequency in Hz, default is 1000hz" },
+  {"alpha",       'a', "alpha",       0, "alpha, default is 50" },
+  {"beta",        'b', "beta",        0, "beta, default is 0.01" },
+  {"glissando",   'g', "glissando",   0, "glissando, default is 0" },
+  {"azmuth",      'z', "azmuth",      0, "azmuth in rad, interpretation depends on mode" },
+  {"elevation",   'e', "elevation",   0, "elevation in rad, interpretation depends on mode" },
+  {"distance",    'r', "distance",    0, "distance in m, interpretation depends on mode" },
   { 0 }
 };
 
@@ -35,6 +41,13 @@ struct arguments
   int buffer_size;
   double level;
   double frequency;
+  double alpha;
+  double beta;
+  double glissando;
+  double azmuth;
+  double elevation;
+  double distance;
+  
   char* args[N_ARGS];
 };
 
@@ -53,13 +66,13 @@ static error_t parse_opt (int key, char *arg, struct argp_state *state)
     case 'm':
       arguments->mode = atoi(arg);
       break;
-    case 'r':
+    case 's':
       arguments->sample_rate = atoi(arg);
       break;
     case 'd':
       arguments->duration = atof(arg);
       break;
-    case 'b':
+    case 'n':
       arguments->buffer_size = atoi(arg);
       break;
     case 'l':
@@ -67,6 +80,24 @@ static error_t parse_opt (int key, char *arg, struct argp_state *state)
       break;
     case 'f':
       arguments->frequency = atof(arg);
+      break;
+    case 'a':
+      arguments->alpha = atof(arg);
+      break;
+    case 'g':
+      arguments->glissando = atof(arg);
+      break;
+    case 'b':
+      arguments->beta = atof(arg);
+      break;
+    case 'z':
+      arguments->azmuth = atof(arg);
+      break;
+    case 'e':
+      arguments->elevation = atof(arg);
+      break;
+    case 'r':
+      arguments->distance = atof(arg);
       break;
     case ARGP_KEY_ARG:
       if (state->arg_num > N_ARGS)
@@ -112,6 +143,12 @@ int main (int argc, char **argv)
   arguments.buffer_size = 256;
   arguments.level = -40.0f;
   arguments.frequency = 1000.0f;
+  arguments.alpha = 50.0f;
+  arguments.beta = 0.01f;
+  arguments.glissando = 0.0f;
+  arguments.azmuth = 0.0f;
+  arguments.elevation = 0.0f;
+  arguments.distance = 0.0f;
 
   argp_parse (&argp, argc, argv, 0, 0, &arguments);
 
@@ -127,15 +164,15 @@ int main (int argc, char **argv)
   
   fof[FOF_ARG_ampl] = exp10f(arguments.level/20.0);
   fof[FOF_ARG_freq] = arguments.frequency;
-  fof[FOF_ARG_gliss] = 0.0f;
+  fof[FOF_ARG_gliss] = arguments.glissando;
   fof[FOF_ARG_phi] = 0.0f;
-  fof[FOF_ARG_beta] = 0.01f;
-  fof[FOF_ARG_alpha] = 50.0f;
+  fof[FOF_ARG_beta] = arguments.beta;
+  fof[FOF_ARG_alpha] = arguments.alpha;
   fof[FOF_ARG_amin] = 0.001f;
   fof[FOF_ARG_cutoff] = 0.001f;
-  fof[FOF_ARG_pan1] = 0.0f;
-  fof[FOF_ARG_pan2] = 0.0f;
-  fof[FOF_ARG_pan3] = 0.0f;
+  fof[FOF_ARG_pan1] = arguments.azmuth;
+  fof[FOF_ARG_pan2] = arguments.elevation;
+  fof[FOF_ARG_pan3] = arguments.distance;
   
   sf = sf_open(arguments.args[0], SFM_WRITE, &sf_info);
   fbank = fof_newBank(arguments.sample_rate, arguments.mode, 100,

@@ -246,7 +246,7 @@ static inline void fof_compute_M_Mix(FofBank* bank, Fof* fof, int n0, int n1, Sa
   TRACE_2(40, "    n0: %d n1: %d\n", n0, n1);
     
   out += n0;
-  TRACE_1(49, "    out: %p\n", out);
+  
   for (i = 0; i < n1; i++)
     {
       *out++ += *in++;
@@ -262,12 +262,9 @@ static inline void fof_compute_S_Mix_I(FofBank* bank, Fof* fof, int n0, int n1, 
   TRACE(40, "fof_compute_S_Mix_I");
   TRACE_2(40, "    n0: %d n1: %d\n", n0, n1);
 
-  n0 = n0<<1;
-  n1 = n1<<1;
-
-  out += n0;
+  out += n0<<1;
   
-  for (i =n0; i < n1; i+=2)
+  for (i =n0; i < n1; i++)
     {
       x = *in++;
       *out++ += x * fof->al;
@@ -284,10 +281,9 @@ static inline void fof_compute_Q_Mix_I(FofBank* bank, Fof* fof, int n0, int n1, 
   TRACE(40, "fof_compute_Q_Mix_I");
   TRACE_2(40, "    n0: %d n1: %d\n", n0, n1);
 
-  n0 = n0<<2;
-  n1 = n1<<2;
-
-  for (i = 0; i < n1; i+=4)
+  out += n0<<2;
+   
+  for (i = 0; i < n1; i++)
     {
       x = *in++;
       *out++ += x * fof->al;
@@ -307,45 +303,43 @@ static inline void fof_compute_AMB1D_Mix_I(FofBank* bank, Fof* fof, int n0, int 
   TRACE(40, "fofof_compute_AMB1D_Mix_I");
   TRACE_2(40, "    n0: %d n1: %d\n", n0, n1);
 
-  n0 = n0<<3;
-  n1 = n1<<3;
-  
-  out += n0;
+  out += n0<<3;
   
   /* amplitude of direct sound depends on distance when distance is greater then 1m */
   /* reverb channels are effected by distance when less then 1m */
   
   if (fof->ad <= 1.0)
-  for (i = 0; i < n1; i+=8)
-  {
-    x = *in++;
+    for (i = 0; i < n1; i++)
+    {
+      x = *in++;
       
-    *out++ += x * fof->al;
-    *out++ += x * fof->ar;
-    *out++ += x * fof->abl;
-    *out++ += x * fof->abr;
+      *out++ += x * fof->al;
+      *out++ += x * fof->ar;
+      *out++ += x * fof->abl;
+      *out++ += x * fof->abr;
 
-    x *= fof->ad;
-    *out++ += x * fof->al;
-    *out++ += x * fof->ar;
-    *out++ += x * fof->abl;
-    *out++ += x * fof->abr;
-  }
+      x *= fof->ad;
+      *out++ += x * fof->al;
+      *out++ += x * fof->ar;
+      *out++ += x * fof->abl;
+      *out++ += x * fof->abr;
+    }
   else /* (fof->ad > 1.0) */
-  {
-    x = *in++;
+    for (i = 0; i < n1; i+=8)
+    {
+      x = *in++;
 
-    x1 = x / fof->ad;
-    *out++ += x1 * fof->al;
-    *out++ += x1 * fof->ar;
-    *out++ += x1 * fof->abl;
-    *out++ += x1 * fof->abr;
+      x1 = x / fof->ad;
+      *out++ += x1 * fof->al;
+      *out++ += x1 * fof->ar;
+      *out++ += x1 * fof->abl;
+      *out++ += x1 * fof->abr;
     
-    *out++ += x * fof->al;
-    *out++ += x * fof->ar;
-    *out++ += x * fof->abl;
-    *out++ += x * fof->abr;
-  }
+      *out++ += x * fof->al;
+      *out++ += x * fof->ar;
+      *out++ += x * fof->abl;
+      *out++ += x * fof->abr;
+    }
 }
 
 static inline void fof_compute_S_Mix_NI(FofBank* bank, Fof* fof, int n0, int n1, Sample *buf)
@@ -362,8 +356,9 @@ static inline void fof_compute_S_Mix_NI(FofBank* bank, Fof* fof, int n0, int n1,
   for (i = 0; i < n1; i++)
   {
     x = *in++;
-    *buf++ += x * fof->al;
+    *buf += x * fof->al;
     *(buf + bank->bufferSize) += x * fof->ar;
+    buf++;
   }
 }
 
@@ -382,10 +377,11 @@ static inline void fof_compute_Q_Mix_NI(FofBank* bank, Fof* fof, int n0, int n1,
   for (i = 0; i < n1; i++)
   {
     x = *in++;
-    *buf++ += x * fof->al;
+    *buf += x * fof->al;
     *(buf + bank->bufferSize) += x * fof->ar;
     *(buf + 2 * bank->bufferSize) += x * fof->abl;
     *(buf + 3 * bank->bufferSize) += x * fof->abr;
+    buf++;
   }
 }
 
@@ -412,7 +408,7 @@ static inline void fof_compute_AMB1D_Mix_NI(FofBank* bank, Fof* fof, int n0, int
 
       /* amplitude of direct sound depends on distance */
       x = a * ad2;
-      *buf++ += x * fof->al;
+      *buf += x * fof->al;
       *(buf + bank->bufferSize) += x * fof->ar;
       *(buf + 2 * bank->bufferSize) += x * fof->abl;
       *(buf + 3 * bank->bufferSize) += x * fof->abr;
@@ -423,6 +419,7 @@ static inline void fof_compute_AMB1D_Mix_NI(FofBank* bank, Fof* fof, int n0, int
       *(buf + 5 * bank->bufferSize) += x * fof->ar;
       *(buf + 6 * bank->bufferSize) += x * fof->abl;
       *(buf + 7 * bank->bufferSize) += x * fof->abr;
+      buf++;
     }
 }
 
