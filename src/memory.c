@@ -124,9 +124,11 @@ FofBank* allocateBank(int* status, int bufSize)
 
   *status = posix_memalign((void**) &bank, CACHE_LINE_SIZE,
 			   sizeof(FofBank) + bufSize * sizeof(Sample));
+  TRACE_1(5, "   bank: %p", bank);
   if (*status != 0)
     return NULL;
   bank->buffer = (Sample*)((char*) bank + sizeof(FofBank));
+  TRACE_1(5, "   bank->buffer: %p", bank->buffer);
   return bank;
 }
 

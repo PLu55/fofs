@@ -74,8 +74,9 @@ struct FofBank_S
   uint64_t n;                       /* index of first sample in next buffer */
   uint32_t m;                       /* number of live fofs */
   uint32_t k;                       /* number of active fofs */
+  int bufferSize;                   /* number of samples in buffer */
   Sample* buffer;                   /* buffer to hold the output of a single fof */
-  void* pad[1];                     /* keep size aligned to cache line */
+  // void* pad[1];                     /* keep size aligned to cache line */
 };
 
 #endif

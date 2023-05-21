@@ -197,7 +197,7 @@ extern int fof_nextI(FofBank* bank, int n, Sample *buf);
    *    buf: a pointer to the buffer to be filled with samples.
    */
   
-extern int fof_next(FofBank* bank, int n, Sample **buf);
+extern int fof_next(FofBank* bank, int n, Sample *buf);
   /* Compute samples and fill buffer with the result where the
      channels are non interlieved and advance the time pointer.
      * The parameters are:
@@ -217,12 +217,14 @@ extern FofTime fof_time(FofBank* bank);
 extern uint64_t fof_timeI(FofBank* bank);
   /* Returns the sample index of the next buffer to be computed. */
 
+extern void fof_set_timeI(FofBank* bank, uint64_t n);
+    /* Sets the sample index of the next buffer to be computed. */
+
 extern void fof_set_trace_level(int level);
 
 extern int fof_ModeToChannels(FofMode mode);
   /* Returns the number of channels that the given mode implies. */
 
-  
 static inline double fof_alpha_to_t60(double alpha)
 {
   return log(1e-6) / -alpha;
