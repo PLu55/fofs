@@ -3,6 +3,7 @@
 #include <stdint.h>
 #include <sndfile.h>
 #include <argp.h>
+#include <math.h>
 
 #include "fofs.h"
 #include "util.h"
@@ -129,10 +130,9 @@ int main (int argc, char **argv)
   struct SF_INFO sf_info;
   SNDFILE* sf;
   FofBank* fbank;
-  Sample* buf;
+  Sample** buf;
   Sample* fbuf;
   uint64_t frame_cnt = 0;
-  uint64_t frame;
   int status;
   int chans;
   
@@ -162,7 +162,7 @@ int main (int argc, char **argv)
   fof_set_trace_level(arguments.trace_level);
   chans = fof_ModeToChannels(arguments.mode);
   
-  fof[FOF_ARG_ampl] = exp10f(arguments.level/20.0);
+  fof[FOF_ARG_ampl] = (float) exp10(arguments.level/20.0);
   fof[FOF_ARG_freq] = arguments.frequency;
   fof[FOF_ARG_gliss] = arguments.glissando;
   fof[FOF_ARG_phi] = 0.0f;
@@ -179,18 +179,11 @@ int main (int argc, char **argv)
 			       arguments.buffer_size);
 
   buf = allocate_buffer(arguments.buffer_size, chans, &status);
-  fbuf = allocate_buffer(arguments.buffer_size, chans, &status);
+  fbuf = allocate_buffer_i(arguments.buffer_size, chans, &status);
       
   int n = ((double) arguments.sample_rate * arguments.duration /
 	   (double) arguments.buffer_size);
   int buf_size =  arguments.buffer_size;
-  for(int i = 0; i < chans; i++)
-    printf("buf i: %d %p ", i, buf + i * buf_size);
-  printf("\n");
-  for(int i = 0; i < chans; i++)
-    printf("fbuf i: %d %p ", i, fbuf + i * buf_size);
-  printf("\n");
-  printf("n: %d chans: %d buf_size: %d\n", n, chans, buf_size);
   
   for(int i = 0; i < n; i++)
   {
@@ -198,13 +191,9 @@ int main (int argc, char **argv)
     
     if ((frame_cnt & (16 - 1)) == 0)
     {
-      //printf("%ld %d %ld\n",t , frame_cnt & 255, t + (frame_cnt & 255));
       fof_add_v(fbank, t + (frame_cnt & 255), (float*)&fof);
     }
-    //sin_gen(100.0f, 0.01f, chans, arguments.sample_rate, i*buf_size, buf_size, buf);  
-    //sin_gen_il(100.0f, 0.01f, chans, arguments.sample_rate, i*buf_size, buf_size, fbuf);  
     fof_next(fbank, arguments.buffer_size, buf);
-    //cpy_signal_to_chans(buf, fbuf, chans, buf_size);
     separate_to_interleaved(fbuf, buf, chans, buf_size);
     
     sf_writef_float(sf, fbuf, buf_size);

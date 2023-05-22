@@ -9,12 +9,14 @@ set(TRACE_LEVEL "0" CACHE STRING "Default Trace Level")
 
 set(TESTSRCS
   test_main.c
+  test_util.c
   test_compute_fofs.c
   test_fof_alignment.c
   test_fof_bank.c
   test_fof_chunk.c
   test_preallocation.c
   test_allocate_fof.c
+  util.c
   fofs.h
   fofs_private.h
   memory.h)

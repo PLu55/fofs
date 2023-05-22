@@ -5,18 +5,6 @@
 #include "memory.h"
 #include "test.h"
 
-
-Sample* allocate_buffer(int* status, int size, int chans)
-{
-  Sample *buf;
-  
-  size = size * chans * sizeof(Sample);
-  *status = posix_memalign((void*) &buf, CACHE_LINE_SIZE, size);
-  if (*status != 0)
-    return NULL;
-  return buf;
-}
-
 void setUp(void)
 {
 }
@@ -25,6 +13,9 @@ void tearDown(void)
 {
 }
 
+void test_util_sin_gen(void);
+void test_util_allocate_buffer(void);
+void test_util_separate_to_interleaved(void);
 void test_fof_alignment(void);
 void test_fof_chunk(void);
 void test_fof_bank(void);
@@ -37,6 +28,9 @@ int main(void)
 {
   fof_set_trace_level(0);
   UNITY_BEGIN();
+  RUN_TEST(test_util_sin_gen);
+  RUN_TEST(test_util_allocate_buffer);
+  RUN_TEST(test_util_separate_to_interleaved);
   RUN_TEST(test_fof_alignment);
   RUN_TEST(test_fof_bank);
   RUN_TEST(test_fof_chunk);

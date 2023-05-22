@@ -197,7 +197,7 @@ extern int fof_nextI(FofBank* bank, int n, Sample *buf);
    *    buf: a pointer to the buffer to be filled with samples.
    */
   
-extern int fof_next(FofBank* bank, int n, Sample *buf);
+extern int fof_next(FofBank* bank, int n, Sample **buf);
   /* Compute samples and fill buffer with the result where the
      channels are non interlieved and advance the time pointer.
      * The parameters are:

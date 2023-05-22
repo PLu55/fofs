@@ -4,6 +4,9 @@
 #include "fofs_private.h"
 #include "memory.h"
 #include "test.h"
+#include "util.h"
+
+#define BUF_SIZE 256
 
 void test_compute_fofs(void)
 {
@@ -12,8 +15,8 @@ void test_compute_fofs(void)
   FofMode mode = FOF_MONO;
   int status;
   float args[FOF_NUMARGS];
-  Sample *buf;
-  uint32_t buf_size = MAX_BUFFER_SIZE;
+  Sample **buf;
+  uint32_t buf_size = BUF_SIZE;
   Fof* fof;
   uint64_t n;
   Sample min, max;
@@ -21,8 +24,10 @@ void test_compute_fofs(void)
   uint m;
   uint k;
 
-  buf = allocate_buffer(&status, MAX_BUFFER_SIZE, MAX_N_CHANS);
-   
+  TEST_ASSERT_TRUE(buf_size < MAX_BUFFER_SIZE);
+  
+  buf = allocate_buffer(buf_size, MAX_N_CHANS, &status);
+  TEST_ASSERT_NOT_NULL(buf);
   TEST_ASSERT_EQUAL_INT(0, status);
 
   args[FOF_ARG_ampl] = 1.0f;  
@@ -37,7 +42,7 @@ void test_compute_fofs(void)
   args[FOF_ARG_pan2] = 0.0f;
   args[FOF_ARG_pan3] = 0.0f;
    
-  bank = fof_newBank(sampleRate, mode, 1, MAX_BUFFER_SIZE);
+  bank = fof_newBank(sampleRate, mode, 1, buf_size);
   TEST_ASSERT_NULL(bank->chunks->fofs);
    
   fof_add_v(bank, 0.0, args);
@@ -54,10 +59,9 @@ void test_compute_fofs(void)
   while(bank->n < n)
   {
     fof_next(bank, buf_size, buf);
-
     for (int i = 0; i < buf_size; i++)
     {
-      Sample s = buf[i];
+      Sample s = *(buf[0] + i);
        
       min = s < min ? s: min;
       max = s > max ? s: max;

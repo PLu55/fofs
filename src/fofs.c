@@ -342,89 +342,112 @@ static inline void fof_compute_AMB1D_Mix_I(FofBank* bank, Fof* fof, int n0, int 
     }
 }
 
-static inline void fof_compute_S_Mix_NI(FofBank* bank, Fof* fof, int n0, int n1, Sample *buf)
+static inline void fof_compute_S_Mix_NI(FofBank* bank, Fof* fof, int n0, int n1, Sample **buf)
 {
   int i;
   Sample* in = bank->buffer;
+  Sample* buf1 = buf[0];
+  Sample* buf2 = buf[1];
   Sample x;
 
+  
   TRACE(40, "fof_compute_S_Mix_NI");
   TRACE_2(40, "    n0: %d n1: %d\n", n0, n1);
 
-  buf += n0;
+  buf1 += n0;
+  buf2 += n0;
   
   for (i = 0; i < n1; i++)
   {
     x = *in++;
-    *buf += x * fof->al;
-    *(buf + bank->bufferSize) += x * fof->ar;
-    buf++;
+    *buf1++ += x * fof->al;
+    *buf2++ += x * fof->ar;
   }
 }
 
-static inline void fof_compute_Q_Mix_NI(FofBank* bank, Fof* fof, int n0, int n1, Sample *buf)
+static inline void fof_compute_Q_Mix_NI(FofBank* bank, Fof* fof, int n0, int n1, Sample **buf)
 {
   int i;
   Sample* in = bank->buffer;
+  Sample* buf1 = buf[0];
+  Sample* buf2 = buf[1];
+  Sample* buf3 = buf[2];
+  Sample* buf4 = buf[3];
   Sample x;
 
   TRACE(40, "fof_compute_Q_Mix_NI");
   TRACE_2(40, "    n0: %d n1: %d\n", n0, n1);
 
-  buf += n0; 
+  buf1 += n0; 
+  buf2 += n0; 
+  buf3 += n0; 
+  buf4 += n0; 
 
   /* is it faster to divide the loop? */
   for (i = 0; i < n1; i++)
   {
     x = *in++;
-    *buf += x * fof->al;
-    *(buf + bank->bufferSize) += x * fof->ar;
-    *(buf + 2 * bank->bufferSize) += x * fof->abl;
-    *(buf + 3 * bank->bufferSize) += x * fof->abr;
-    buf++;
+    *buf1++ += x * fof->al;
+    *buf2++ += x * fof->ar;
+    *buf3++ += x * fof->abl;
+    *buf4++ += x * fof->abr;
   }
 }
 
-static inline void fof_compute_AMB1D_Mix_NI(FofBank* bank, Fof* fof, int n0, int n1, Sample *buf)
+static inline void fof_compute_AMB1D_Mix_NI(FofBank* bank, Fof* fof, int n0, int n1, Sample **buf)
 {
   int i;
   Sample* in = bank->buffer;
+  Sample* buf1 = buf[0];
+  Sample* buf2 = buf[1];
+  Sample* buf3 = buf[2];
+  Sample* buf4 = buf[3];
+  Sample* buf5 = buf[4];
+  Sample* buf6 = buf[5];
+  Sample* buf7 = buf[6];
+  Sample* buf8 = buf[7];
   Sample x;
-  Sample a;
+  Sample x_in;
   Sample ad;
-  Sample ad2;
+  Sample ar;
 
   TRACE(40, "fof_compute_AMB1D_Mix_NI");
   TRACE_2(40, "    n0: %d n1: %d\n", n0, n1);
 
-  buf += n0; 
+  buf1 += n0; 
+  buf2 += n0; 
+  buf3 += n0; 
+  buf4 += n0;
+  buf5 += n0; 
+  buf6 += n0; 
+  buf7 += n0; 
+  buf8 += n0; 
 
-  ad = fof->ad <= 1.0 ? fof->ad : 1.0f;
-  ad2 = fof->ad <= 1.0 ? 1.0f : 1.0f / fof->ad;
+  ad = fof->ad <= 1.0 ? 1.0f : 1.0f / fof->ad;
+  ar = fof->ad <= 1.0 ? fof->ad : 1.0f;
   
   for (i = 0; i < n1; i++)
     {
-      a = *in++;
+      x_in = *in++;
 
       /* amplitude of direct sound depends on distance */
-      x = a * ad2;
-      *buf += x * fof->al;
-      *(buf + bank->bufferSize) += x * fof->ar;
-      *(buf + 2 * bank->bufferSize) += x * fof->abl;
-      *(buf + 3 * bank->bufferSize) += x * fof->abr;
+      x = x_in * ad;
+      *buf1++ += x * fof->al;
+      *buf2++ += x * fof->ar;
+      *buf3++ += x * fof->abl;
+      *buf4++ += x * fof->abr;
       
       /* reverb channels are effected by distance when less then 1m */
-      x = a * ad;
-      *(buf + 4 * bank->bufferSize) += x * fof->al;
-      *(buf + 5 * bank->bufferSize) += x * fof->ar;
-      *(buf + 6 * bank->bufferSize) += x * fof->abl;
-      *(buf + 7 * bank->bufferSize) += x * fof->abr;
-      buf++;
+      x = x_in * ar;
+      *buf5++ += x * fof->al;
+      *buf6++ += x * fof->ar;
+      *buf7++ += x * fof->abl;
+      *buf8++ += x * fof->abr;
     }
 }
 
 void fof_computeFof(FofBank* bank, Fof* fof, uint64_t iBeg,
-		    uint64_t iDur, Sample *buf, bool interleaved)
+		    uint64_t iDur, Sample **buf, bool interleaved)
 {
   int i, n0 = 0, n1 = 0, n2 = 0, n3 = 0;
   uint64_t iEnd = iBeg + iDur;
@@ -503,16 +526,16 @@ void fof_computeFof(FofBank* bank, Fof* fof, uint64_t iBeg,
       switch (fof->type & FOF_Mask_T)
 	{
 	case FOF_Type_M:
-	  fof_compute_M_Mix(bank, fof, n0, n1, buf);
+	  fof_compute_M_Mix(bank, fof, n0, n1, *buf);
 	  break;
 	case FOF_Type_S:
-	  fof_compute_S_Mix_I(bank, fof, n0, n1, buf);
+	  fof_compute_S_Mix_I(bank, fof, n0, n1, *buf);
 	  break;
 	case FOF_Type_Q:
-	  fof_compute_Q_Mix_I(bank, fof, n0, n1, buf);
+	  fof_compute_Q_Mix_I(bank, fof, n0, n1, *buf);
 	  break;
 	case FOF_Type_AMB1D:
-	  fof_compute_AMB1D_Mix_I(bank, fof, n0, n1, buf);
+	  fof_compute_AMB1D_Mix_I(bank, fof, n0, n1, *buf);
 	  break;
 	default:
 	  break;
@@ -523,7 +546,7 @@ void fof_computeFof(FofBank* bank, Fof* fof, uint64_t iBeg,
     switch (fof->type & FOF_Mask_T)
       {
       case FOF_Type_M:
-	fof_compute_M_Mix(bank, fof, n0, n1, buf);
+	fof_compute_M_Mix(bank, fof, n0, n1, buf[0]);
 	break;
       case FOF_Type_S:
 	fof_compute_S_Mix_NI(bank, fof, n0, n1, buf);
@@ -830,7 +853,7 @@ int fof_add_v(FofBank* bank, FofTime time, float* args)
   return FOF_STATUS_SUCCESS;
 }
 
-void fof_scanList(FofBank* bank, uint64_t iBeg, uint32_t iDur, Sample *buf,
+void fof_scanList(FofBank* bank, uint64_t iBeg, uint32_t iDur, Sample **buf,
 		  bool interleaved )
 {
   Chunk* chunk;
@@ -893,7 +916,7 @@ void fof_scanList(FofBank* bank, uint64_t iBeg, uint32_t iDur, Sample *buf,
   TRACE(20,"fof_scanList: <--- Exit");
 }
 
-int fof_nextI(FofBank* bank, int n, Sample *buf)
+int fof_nextI(FofBank* bank, int n, Sample* buf)
 {
   TRACE(10,"fof_nextI --->");
   TRACE_2(18, "   n: %d buf: %p", n, buf);
@@ -901,19 +924,20 @@ int fof_nextI(FofBank* bank, int n, Sample *buf)
   memset(buf, 0, n*bank->channels*sizeof(Sample));
 
   uint64_t next = bank->n + n;
-  fof_scanList(bank, bank->n, next - 1, buf, true);
+  fof_scanList(bank, bank->n, next - 1, &buf, true);
   bank->n = next;
 
   TRACE(10,"fof_nextI: <--- Exit");
   return 0;
 }
 
-int fof_next(FofBank* bank, int n, Sample* buf)
+int fof_next(FofBank* bank, int n, Sample** buf)
 {
   TRACE(10, "fof_next --->");
   TRACE_2(18, "   n: %d buf: %p", n, buf);
 
-  memset(buf, 0, n * bank->channels * sizeof(Sample));
+  for (int i = 0; i < bank->channels; i++)
+    memset(buf[i], 0, n * sizeof(Sample));
 
   fof_scanList(bank, bank->n, n, buf, false);
   bank->n = bank->n + n;
