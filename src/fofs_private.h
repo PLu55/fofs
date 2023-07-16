@@ -72,8 +72,8 @@ struct FofBank_S
   FofMode mode;                     /* mode of the fof generators in this bank */  
   int channels;                     /* number of channels */
   uint64_t n;                       /* index of first sample in next buffer */
-  uint32_t m;                       /* number of live fofs */
-  uint32_t k;                       /* number of active fofs */
+  uint32_t fofsCnt;                 /* number of live fofs */
+  uint32_t fofsActiveCnt;           /* number of active fofs */
   int bufferSize;                   /* number of samples in buffer */
   Sample* buffer;                   /* buffer to hold the output of a single fof */
   // void* pad[1];                     /* keep size aligned to cache line */

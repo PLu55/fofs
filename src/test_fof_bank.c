@@ -16,7 +16,8 @@ void test_fof_bank(void)
   TEST_ASSERT_NOT_NULL(bank);
   TEST_ASSERT_NULL(bank->chunks);
   TEST_ASSERT_EQUAL_INT(0, bank->n);
-  TEST_ASSERT_EQUAL_INT(0, bank->m);
+  TEST_ASSERT_EQUAL_INT(0, bank->fofsCnt);
+  TEST_ASSERT_EQUAL_INT(0, bank->fofsActiveCnt);
   TEST_ASSERT_EQUAL_INT(mode, bank->mode);
   TEST_ASSERT_EQUAL_INT(nChans, bank->channels);
   TEST_ASSERT_EQUAL_INT(sampleRate, bank->sampleRate);

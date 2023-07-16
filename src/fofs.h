@@ -225,6 +225,10 @@ extern void fof_set_trace_level(int level);
 extern int fof_ModeToChannels(FofMode mode);
   /* Returns the number of channels that the given mode implies. */
 
+extern int fof_get_total_count(FofBank* bank);
+			       
+extern int fof_get_active_count(FofBank* bank);
+
 static inline double fof_alpha_to_t60(double alpha)
 {
   return log(1e-6) / -alpha;

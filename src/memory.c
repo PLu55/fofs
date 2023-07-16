@@ -77,7 +77,6 @@ Fof* allocateFof(FofBank* bank)
       chunk = chunk->next;
     }
   }
-  bank->m++;
   TRACE(5, "allocateFof <---");
   return fof;
 }

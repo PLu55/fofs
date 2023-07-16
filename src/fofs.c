@@ -88,10 +88,14 @@ char* fof_version(void)
   return version;
 }
 
-void fof_getCount(FofBank* bank, uint32_t* m, uint32_t* k)
+extern int fof_get_total_count(FofBank* bank)
 {
-  *m = bank->m;
-  *k = bank->k;
+  return bank->fofsCnt;
+}
+			       
+extern int fof_get_active_count(FofBank* bank)
+{
+  return bank->fofsActiveCnt;
 }
 
 static inline void fof_compute_Fof(Fof* fof, int n1, int n2, int n3, Sample* buf)
@@ -615,8 +619,8 @@ FofBank* fof_newBank(int sampleRate, FofMode mode, int allocFofs, int bufferSize
   {
     bank->chunks = NULL;
     bank->n = 0;
-    bank->m = 0;
-    bank->k = 0;
+    bank->fofsCnt = 0;
+    bank->fofsActiveCnt = 0;;
     bank->mode = mode;
     bank->channels = fof_ModeToChannels(mode);
     bank->sampleRate = (uint64_t) sampleRate;
@@ -859,13 +863,13 @@ void fof_scanList(FofBank* bank, uint64_t iBeg, uint32_t iDur, Sample **buf,
   Chunk* chunk;
   Fof *curFof, *tmp;
   uint64_t iEnd = iBeg + iDur;
-  uint m, k;
+  uint fofsCnt, fofsActiveCnt;
   
   TRACE_2(20,"fof_scanList %zd %d", iBeg, iDur );
   
   chunk = bank->chunks;
-  m = 0;
-  k = 0;
+  fofsActiveCnt = 0;
+  fofsCnt = 0;
   
   while (chunk)
   {
@@ -880,16 +884,18 @@ void fof_scanList(FofBank* bank, uint64_t iBeg, uint32_t iDur, Sample **buf,
 	if (curFof->start <= iEnd)
 	{
 	  TRACE(29,"   fof_scanList fof starts now");
+	  fofsActiveCnt++;
 	  curFof->state = FOF_State_1;
 	  fof_computeFof(bank, curFof, iBeg, iDur, buf, interleaved);
-	  k++;
+	} else {
+	  
 	}
       }
       else
       {
 	TRACE(29,"   fof_scanList fof is active");
 	fof_computeFof(bank, curFof, iBeg, iDur, buf, interleaved);
-	k++;
+	fofsActiveCnt++;
       }
       
       tmp = curFof->next;
@@ -899,7 +905,7 @@ void fof_scanList(FofBank* bank, uint64_t iBeg, uint32_t iDur, Sample **buf,
       {
 	curFof->next = chunk->fofs;
 	chunk->fofs = curFof;
-	m++;
+	fofsCnt++;
       }
       else
       {
@@ -911,8 +917,8 @@ void fof_scanList(FofBank* bank, uint64_t iBeg, uint32_t iDur, Sample **buf,
     }
     chunk = chunk->next;
   }
-  bank->m = m;
-  bank->k = k;
+  bank->fofsActiveCnt = fofsActiveCnt;
+  bank->fofsCnt = fofsCnt;
   TRACE(20,"fof_scanList: <--- Exit");
 }
 

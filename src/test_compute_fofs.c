@@ -49,7 +49,7 @@ void test_compute_fofs(void)
   TEST_ASSERT_NOT_NULL(bank->chunks->fofs);
   fof = bank->chunks->fofs;
   TEST_ASSERT_NULL(fof->next);
-  fof_getCount(bank, &m, &k);
+  m = fof_get_total_count(bank);
   TEST_ASSERT_EQUAL_INT(1, m);
   n = fof->dur;
   min = INFINITY;
