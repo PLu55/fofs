@@ -93,9 +93,6 @@ void interleaved_to_separate(Sample** out_buf, Sample* in_buf, int chans, int n)
 
 void separate_to_interleaved(Sample* out_buf, Sample** in_buf, int chans, int n)
 {
-  Sample* p_in;
-  Sample* p_out;
-
   for( int i = 0; i < n; i++)
   {
     for(int j = 0; j < chans; j++)

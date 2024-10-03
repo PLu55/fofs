@@ -67,13 +67,11 @@ void test_snr(void)
   
   double sampleRate = 48000.0;
   double freq = 1000.0;
-  double phi = 0.0;
   double dur = 1.0;
   double t;
   int n = (int) (sampleRate * dur);
   float buft[MAX_BUF];
   float bufs[MAX_BUF];
-  float delta[MAX_BUF];
   double d;
   double sum_delta = 0.0;
   double sum_t = 0.0;

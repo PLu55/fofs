@@ -1,4 +1,5 @@
 #include <unity/unity.h>
+#include <sys/types.h>
 
 #include "fofs.h"
 #include "fofs_private.h"
@@ -22,7 +23,6 @@ void test_compute_fofs(void)
   Sample min, max;
   double sum;
   uint m;
-  uint k;
 
   TEST_ASSERT_TRUE(buf_size < MAX_BUFFER_SIZE);
   

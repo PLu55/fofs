@@ -1,7 +1,7 @@
 /*
  * File fofs.h
  *
- * Copyright: c 1992-2023 by Peter Lunden
+ * Copyright: c 1992-2024 by Peter Lunden
  *
  * Date of Creation:  1992.04.26
  *
@@ -156,7 +156,9 @@ enum {
 };
 
 extern char* fof_version(void);
-  
+
+//extern void fof_print(FofTime time_us, float* argv);
+
 extern int fof_preAllocateFofs(FofBank* bank, int n);
   /* Preallocate the number of chunk that can contain n fofs */
 

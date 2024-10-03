@@ -117,7 +117,7 @@ int fof_preAllocateFofs(FofBank* bank, int n)
 
 FofBank* allocateBank(int* status, int bufSize)
 {
-  FofBank* bank;
+  FofBank* bank = 0;
 
   TRACE_1(5, "allocateBank bufSize: %d", bufSize);
 

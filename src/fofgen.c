@@ -10,6 +10,8 @@
 static char doc[] =
   "fofsgen is a tool to test the fofs library. It generates a sound file with fofs.";
 
+static char args_doc[] = "Filename";
+
 static struct argp_option options[] = {
   {"verbose",     'v', 0,             0, "Produce verbose output" },
   {"trace_level", 't', "trace",       0, "sets the trace level" },
