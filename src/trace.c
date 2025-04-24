@@ -1,4 +1,5 @@
 #include "trace.h"
+#include <stdio.h>
 
 int FOFS_g_trace_level = TRACE_LEVEL;
 int FOFS_g_trace_indent = 0;

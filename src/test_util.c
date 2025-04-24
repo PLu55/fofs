@@ -20,7 +20,7 @@ void test_util_allocate_buffer(void)
   buf = allocate_buffer(size, n_chans, &status);
   TEST_ASSERT_NOT_NULL(buf);
 
-  p = buf + n_chans;
+  p = (Sample*)(buf + n_chans);
   for (int i = 0; i < n_chans; i++)
   {
     TEST_ASSERT_TRUE(p + i * size == buf[i] );
